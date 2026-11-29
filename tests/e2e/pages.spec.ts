@@ -91,10 +91,9 @@ for (const c of CASES) {
 
 test('Etc navigation groups secondary tools', async ({ page }) => {
   await page.goto('/');
-  const mobileToggle = page.getByRole('button', { name: 'Toggle menu' });
-  if (await mobileToggle.isVisible()) await mobileToggle.click();
-
-  await page.getByRole('button', { name: 'Etc' }).click();
+  const drawer = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await drawer.isVisible()) await drawer.click();
+  else await page.getByRole('button', { name: 'Etc' }).click();
   await expect(page.getByRole('link', { name: 'NPC Viewer', exact: true })).toHaveAttribute('href', '/npcs/');
   await expect(page.getByRole('link', { name: 'Gacha Simulator', exact: true })).toHaveAttribute('href', '/gacha/');
   await expect(page.getByRole('link', { name: 'Team Builder', exact: true })).toHaveAttribute('href', '/team/');

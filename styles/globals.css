@@ -14,6 +14,11 @@
   --accent-red: #e05555;
 
   --foreground-rgb: 232, 234, 237;
+
+  --lo-row-stripe: rgba(255, 255, 255, 0.03);
+  --lo-shadow-card: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --lo-shadow-header: 0 4px 14px rgba(0, 0, 0, .35);
+  --lo-battle-border: #319795;
 }
 
 * {
@@ -55,18 +60,18 @@ select optgroup {
   color: var(--text) !important;
 }
 
-.stage-header {
+.lo-stage-header {
   margin-bottom: 0;
   padding: 10px 16px;
   align-items: center;
   background: var(--hub-surface);
   border: 1px solid var(--hub-border);
   border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  box-shadow: var(--lo-shadow-header);
 }
 
-.stage-header--battle {
-  border-color: #319795;
+.lo-stage-header--battle {
+  border-color: var(--lo-battle-border);
 }
 
 .hub-banner-card__art .ui-aspect img {

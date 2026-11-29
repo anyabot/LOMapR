@@ -40,7 +40,7 @@ export default function EnemyGrid({wave}: Props) {
             w={cellW}
             h={cellH}
             p={2}
-            className={styles["enemy-card"]}
+            className={styles["lo-enemy-card"]}
             onClick={() => dispatch(setActive([e.id, e.lv]))}
           >
             <Image

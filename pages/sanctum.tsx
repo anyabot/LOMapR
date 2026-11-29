@@ -315,13 +315,13 @@ export default function Home() {
                 <div
                   onClick={() => setWave(index)}
                   key={index}
-                  className={styles["wave-button"]}
+                  className={styles["lo-wave-button"]}
                 >
                   {index == wave ? (
                     <Image
                       src="/images/map-current.png"
                       alt="current-wave"
-                      className={styles["wave-current"]}
+                      className={styles["lo-wave-current"]}
                     />
                   ) : null}
                   <Image

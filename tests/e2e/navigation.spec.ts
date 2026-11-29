@@ -1,7 +1,7 @@
 import { test, expect, Page } from './test';
 
 const openMenuIfCollapsed = async (page: Page) => {
-  const toggle = page.getByRole('button', { name: 'Toggle menu' });
+  const toggle = page.getByRole('button', { name: 'Menu', exact: true });
   if (await toggle.isVisible()) await toggle.click();
 };
 

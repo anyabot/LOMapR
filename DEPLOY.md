@@ -100,8 +100,8 @@ No secrets are needed in Cloudflare — data pushes run locally via
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main` and `new-dev`, on pull requests
-to `main`, and manually: `npm ci`, `hub:update`, `tsc --noEmit`, lint and the unit
-tests. The build, the Playwright suite and the data-contract tests read live data from
+to `main`, and manually: `npm ci`, `hub:update`, `tsc --noEmit`, lint, the game-hub design-contract check
+(`lint:design`) and the unit tests. The build, the Playwright suite and the data-contract tests read live data from
 the asset domain, whose bot protection blocks GitHub-hosted runners, so they run
 locally only. `npm run test:e2e` against `next start` or the dev server; to check the
 CSP against the deployed site, run `E2E_BASE_URL=https://lo.altterisk.cc npm run test:e2e`;

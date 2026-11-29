@@ -204,7 +204,7 @@ function AppBody({ Component, pageProps }: Pick<AppProps, 'Component' | 'pagePro
       <Layout>
         {transitioning && (
           <div style={{
-            position: 'fixed', inset: 0, zIndex: 9999,
+            position: 'fixed', inset: 0, zIndex: 'var(--hub-z-popover)',
             background: 'rgba(11,15,23,0.7)', backdropFilter: 'blur(2px)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             transition: 'opacity 0.15s',

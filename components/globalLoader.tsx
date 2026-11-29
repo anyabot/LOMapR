@@ -39,7 +39,7 @@ export default function GlobalLoader() {
     <Center
       position="fixed"
       inset={0}
-      zIndex={1500}
+      zIndex="var(--hub-z-popover)"
       bg="blackAlpha.600"
       backdropFilter="blur(2px)"
     >
