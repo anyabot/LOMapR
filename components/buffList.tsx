@@ -16,7 +16,7 @@ export const TARGET_LABELS: Record<number, string> = {
 };
 
 export const TRIGGER_LABELS: Record<number, string> = {
-  0: "On skill use", 1: "When hit", 2: "On hit", 3: "When target is buffed",
+  0: "On skill use", 1: "When hit", 2: "On hit", 3: "When target gains {key}",
   4: "Based on grid position", 5: "HP ≤ {0}%", 6: "HP ≥ {0}%",
   7: "If {key} in allied squad", 8: "If {key} in enemy squad", 9: "On ally death",
   10: "On death", 11: "On enemy kill", 12: "Always", 13: "Battle start",

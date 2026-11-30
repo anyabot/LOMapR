@@ -1,10 +1,18 @@
-import { RichText, colorTag, ignoreTag, resetTag, type MarkupRule } from '@altterisk/game-hub/text';
+import { RichText, colorTag, ignoreTag, type MarkupRule } from '@altterisk/game-hub/text';
 
-// The game's colour markup: [c][RRGGBB]text[-][/c]; [-] and [/c] reset, unknown bracket tags pass through.
+const flag = (re: RegExp, key: 'bold' | 'italic', on: boolean): MarkupRule => ({
+  kind: 'style', re, apply: (_m, cur) => ({ ...cur, [key]: on }),
+});
+
+// The game's markup: [c][RRGGBB(AA)]text[-][/c], [i]…[/i], [b]…[/b]; unknown bracket tags pass through.
 export const GAME_TEXT_RULES: MarkupRule[] = [
   ignoreTag(/\[c\]/),
-  resetTag(/\[\/c\]|\[-\]/),
-  colorTag(/\[([0-9a-fA-F]{6})\]/),
+  { kind: 'style', re: /\[\/c\]|\[-\]/, apply: (_m, { color: _color, ...rest }) => rest },
+  colorTag(/\[([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?\]/),
+  flag(/\[i\]/, 'italic', true),
+  flag(/\[\/i\]/, 'italic', false),
+  flag(/\[b\]/, 'bold', true),
+  flag(/\[\/b\]/, 'bold', false),
 ];
 
 export default function GameText({ children }: { children: string }) {

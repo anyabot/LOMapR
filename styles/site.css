@@ -4,3 +4,4 @@ h1, h2 { font-weight: 700; }
 .lo-misc-table--buffs { table-layout: fixed; }
 @media (min-width: 600px) { .lo-misc-table--buffs { min-width: 980px; } .lo-misc-table--dmg { min-width: 560px; } }
 .lo-misc-wrap-spans span { white-space: normal; }
+.lo-forwarding .lo-not-found { visibility: hidden; }
