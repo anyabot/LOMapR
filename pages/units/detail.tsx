@@ -37,6 +37,7 @@ import SkinViewer from '@/components/skinViewer';
 import VoiceTab from '@/components/voiceTab';
 import CopyLink from '@/components/copyLink';
 import StatHeading from '@/components/statHeading';
+import GameText from '@/components/gameText';
 import { rankTag, rankColor, roleRankIcon, typeIcon, roleIcon, bodyIcon, equipIcon, factionIcon, factionKey, factionName, unitDisplayName } from '@/lib/rank';
 import { NPCS, NpcEntry } from '@/lib/npcs';
 import { getGame, tokens } from '@altterisk/game-hub';
@@ -598,9 +599,9 @@ function ProfileTab({ unit }: { unit: FullUnitData }) {
 
   const vitals: StatItem[] = [];
   if (p.number) vitals.push({ label: 'No.', value: String(p.number).padStart(3, '0') });
-  if (p.height) vitals.push({ label: 'Height', value: p.height });
-  if (p.weight) vitals.push({ label: 'Weight', value: p.weight });
-  p.weapons.forEach((w, i) => vitals.push({ label: `Weapon ${i + 1}`, value: t(w) }));
+  if (p.height) vitals.push({ label: 'Height', value: <GameText>{p.height}</GameText> });
+  if (p.weight) vitals.push({ label: 'Weight', value: <GameText>{p.weight}</GameText> });
+  p.weapons.forEach((w, i) => vitals.push({ label: `Weapon ${i + 1}`, value: <GameText>{t(w)}</GameText> }));
   vitals.push({ label: 'Secret room', value: unit.secretRoom || '—' });
   vitals.push({ label: 'Marriage', value: unit.marriage ? 'Available' : '—' });
 
@@ -612,7 +613,7 @@ function ProfileTab({ unit }: { unit: FullUnitData }) {
       </Panel>
       {bio ? (
         <Panel level={2} title="Introduction">
-          <Text fontSize="sm" color="gray.300" whiteSpace="pre-wrap" lineHeight="1.6">{bio}</Text>
+          <Text fontSize="sm" color="gray.300" whiteSpace="pre-wrap" lineHeight="1.6"><GameText>{bio}</GameText></Text>
         </Panel>
       ) : null}
     </SimpleGrid>
@@ -1069,7 +1070,7 @@ function SkinTab({ unit, voice }: { unit: FullUnitData; voice: UnitVoice | null 
               {skin.desc && (
                 <Tr>
                   <Td fontWeight="semibold" color="gray.400" verticalAlign="top">Description</Td>
-                  <Td whiteSpace="pre-wrap">{t(skin.desc)}</Td>
+                  <Td whiteSpace="pre-wrap"><GameText>{t(skin.desc).replace(/&n/g, '\n')}</GameText></Td>
                 </Tr>
               )}
             </Tbody>

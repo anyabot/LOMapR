@@ -12,6 +12,7 @@
     "dev:local": "npm run sync:local-data && node scripts/gen-image-variants.js && cross-env NEXT_PUBLIC_DATA_SOURCE=local NEXT_PUBLIC_SKIN_ARCHIVE_BASE=/api/local-skin NEXT_PUBLIC_VOICE_BASE=/api/local-voice next dev",
     "dev:bucket": "cross-env NEXT_PUBLIC_DATA_SOURCE=bucket next dev",
     "lint": "eslint . --ext .ts,.tsx",
+    "lint:design": "node node_modules/@altterisk/game-hub/scripts/check-design.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:contract": "vitest run --config vitest.contract.config.mts",
@@ -24,6 +25,18 @@
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
     "postinstall": "patch-package"
+  },
+  "hubDesign": {
+    "prefix": "lo",
+    "css": [
+      "styles"
+    ],
+    "src": [
+      "components",
+      "pages",
+      "lib",
+      "store"
+    ]
   },
   "dependencies": {
     "@altterisk/game-hub": "github:Altterisk/game-hub",

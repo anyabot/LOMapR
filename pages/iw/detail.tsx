@@ -245,7 +245,7 @@ export default function Home() {
                     ?
                   </Center>
                 )}
-                <TableContainer w="100%" className={styles["stat-table"]}>
+                <TableContainer w="100%" className={styles["lo-stat-table"]}>
                   <Table variant="simple" size="sm">
                     <Tbody>
                       <Tr>
@@ -270,7 +270,7 @@ export default function Home() {
                 flexDirection="column"
               >
                 <Text as="b" fontSize="lg" mb={1}>Lv. {realLevel}</Text>
-                <TableContainer w="100%" className={styles["stat-table"]}>
+                <TableContainer w="100%" className={styles["lo-stat-table"]}>
                   <Table variant="simple" size="sm">
                     <Tbody>
                       <Tr>

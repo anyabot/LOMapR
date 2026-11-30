@@ -6,6 +6,7 @@ import { selectEquipFull } from '@/store/equipSlice';
 import { computeStats, equippedStats } from '@/lib/team';
 import { unitDisplayName } from '@/lib/rank';
 import { t } from '@/lib/strings';
+import { saveBlob } from '@altterisk/game-hub/persist';
 
 interface ExportEquip {
   name: string;
@@ -256,13 +257,5 @@ export async function exportTeamImage(team: Team, state: RootState): Promise<voi
     }
   });
 
-  const blob = await canvasBlob(canvas);
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `lomapr-team-${new Date().toISOString().slice(0, 10)}.png`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  saveBlob(await canvasBlob(canvas), `lomapr-team-${new Date().toISOString().slice(0, 10)}.png`);
 }

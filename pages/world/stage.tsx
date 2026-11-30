@@ -145,7 +145,7 @@ export default function Home() {
                     <Box w="100%" maxW="container.md">
                       <PageHeader
                         level={2}
-                        className={isBattle ? 'stage-header stage-header--battle' : 'stage-header'}
+                        className={isBattle ? 'lo-stage-header lo-stage-header--battle' : 'lo-stage-header'}
                         art={<Image src={icon} alt={realCurrStage.subtype} boxSize="40px" objectFit="contain"
                           filter="drop-shadow(0 2px 4px rgba(0,0,0,.5))" />}
                         title={realCurrStage.title}

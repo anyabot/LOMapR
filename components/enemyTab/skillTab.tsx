@@ -20,8 +20,9 @@ export default function SkillTab({
     // the source text uses `&n` for an in-line newline
     str = str.replace(/&n|\\n/g, "<br>");
     var count = 0;
+    let color: string | undefined;
     let r = str
-      .split(/(<li>.+?<\/li>|<[^<]+?>|\[[^\]]+?\]|<br>|<br\/>|<br \/>)/)
+      .split(/(<li>.+?<\/li>|<[^<]+?>|\[c\]|\[\/c\]|\[-\]|\[[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\]|\[[^\]]+?\]|<br>|<br\/>|<br \/>)/)
       .map((e) => {
         if (e.match(/<li>(.+?)<\/li>/)) {
           let liContent = e.replace(/<li>(.+?)<\/li>/, "$1")
@@ -29,16 +30,19 @@ export default function SkillTab({
         }
 
         else if (e.match(/<br>|<br\/>|<br \/>/)) return <br key={count++} />;
+        else if (e === "[c]") return null;
+        else if (e === "[/c]" || e === "[-]") { color = undefined; return null; }
+        else if (e.match(/^\[[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\]$/)) { color = `#${e.slice(1, 7)}`; return null; }
         else if (e.match(/^<[^<]+?>$/)) {
           // <keyword> -> plain emphasised text (chip/icon highlight removed)
-          return <b key={count++}>{e.replace(/<([^<]+?)>/, "$1")}</b>;
+          return <Text as="b" color={color} key={count++}>{e.replace(/<([^<]+?)>/, "$1")}</Text>;
         }
         else if (e.match(/^\[[^\]]+?\]$/)) {
           // [skill / effect reference] -> highlighted in the accent color
           return <Text as="b" color="accent.300" key={count++}>{e}</Text>;
         }
 
-        else return e;
+        else return color && e ? <Text as="span" color={color} key={count++}>{e}</Text> : e;
       });
     return r;
   }

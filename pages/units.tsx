@@ -6,8 +6,8 @@ import { UnitData } from '@/interfaces/unit';
 import {
   VStack, HStack, Center, Text, Heading, Badge, Box, Image, Wrap, WrapItem,
 } from '@altterisk/game-hub/ui';
-import NextLink from '@/components/link';
-import { ListToolbar, SearchBox, FilterPanel, FilterRow, FilterChip, EmptyState } from '@altterisk/game-hub';
+import { ListToolbar, SearchBox, FilterPanel, FilterRow, FilterChip, EmptyState, UnitTile } from '@altterisk/game-hub';
+import { nextLink } from '@/lib/hubLink';
 import { rankTag, rankColor, roleRankIcon, typeIcon, roleIcon, bodyIcon, factionIcon, factionKey,
   factionName, filterValueAllowed, unitDisplayName } from '@/lib/rank';
 import { chipColor, countActive, fillModes, useListUrl, useUrlText } from '@/lib/listUrl';
@@ -210,9 +210,9 @@ const UnitTables = memo(function UnitTables({ shown, types, roles, grades }: {
                       borderTopWidth="1px" borderLeftWidth="1px" borderColor="surface.border">
                       <Wrap spacing={2} justify="center">
                         {cell(type, role, grade).map((u, ui) => (
-                          <WrapItem key={u.id}>
+                          <WrapItem key={u.id} w="88px">
                             {/* the top row's first tiles in every column are on screen at load */}
-                            <UnitTile unit={u} eager={ti === 0 && gi === 0 && ui < EAGER_PER_COLUMN} />
+                            <UnitCell unit={u} eager={ti === 0 && gi === 0 && ui < EAGER_PER_COLUMN} />
                           </WrapItem>
                         ))}
                       </Wrap>
@@ -229,29 +229,19 @@ const UnitTables = memo(function UnitTables({ shown, types, roles, grades }: {
   );
 });
 
-// Compact unit cell: formation portrait + name, links to the detail page.
-function UnitTile({ unit, eager }: { unit: UnitData; eager: boolean }) {
+function UnitCell({ unit, eager }: { unit: UnitData; eager: boolean }) {
+  const rankIcon = roleRankIcon(unit.role, unit.rarity);
   return (
-    <Box as={NextLink} href={unitHref(unit.id)} display="block" w="88px" data-group="" textAlign="center">
-      <Box position="relative" boxSize="88px" borderRadius="lg" overflow="hidden" bg="blackAlpha.500"
-        borderWidth="1px" borderColor="surface.border"
-        transition="border-color .12s ease, transform .12s ease"
-        _groupHover={{ borderColor: 'accent.400', transform: 'translateY(-2px)' }}>
-        {unit.icon ? (
-          <Image src={iconSrc(unit.icon)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" objectFit="cover" w="100%" h="100%"
-            _groupHover={{ transform: 'scale(1.05)' }} transition="transform .2s ease" />
-        ) : null}
-        {/* official role+rank badge, bottom-left corner */}
-        {roleRankIcon(unit.role, unit.rarity) ? (
-          <Image position="absolute" bottom="1px" left="1px" h="26px" w="26px" objectFit="contain" loading="lazy" decoding="async"
-            src={iconSrc(roleRankIcon(unit.role, unit.rarity)!)}
-            alt={`${rankTag(unit.rarity)} ${unit.role}`}
-            filter="drop-shadow(0 1px 1px rgba(0,0,0,.8))" />
-        ) : null}
-      </Box>
-      <Text fontSize="xs" color="gray.300" noOfLines={2} mt={1} lineHeight="1.15">
-        {unitName(unit)}
-      </Text>
-    </Box>
+    <UnitTile
+      density="icon"
+      href={unitHref(unit.id)}
+      renderLink={nextLink}
+      title={unitName(unit)}
+      art={unit.icon ? <Image src={iconSrc(unit.icon)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" /> : undefined}
+      start={rankIcon ? (
+        <Image src={iconSrc(rankIcon)} alt={`${rankTag(unit.rarity)} ${unit.role}`} h="26px" w="26px" objectFit="contain"
+          loading="lazy" decoding="async" filter="drop-shadow(0 1px 1px rgba(0,0,0,.8))" />
+      ) : undefined}
+    />
   );
 }

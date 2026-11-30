@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadPixi } from '@/lib/pixi';
 import { Box, Center, Spinner, Text } from '@altterisk/game-hub/ui';
 import { readText, revokeArchiveUrls } from '@altterisk/game-hub/archive';
+import { saveBlob } from '@altterisk/game-hub/persist';
 import {
-  attachPanZoom, createPixiApp, loadSpineAtlas, loadTexture, readSkeletonJson, saveStagePng,
+  attachPanZoom, createPixiApp, downloadCanvas, loadSpineAtlas, loadTexture, readSkeletonJson, saveStagePng,
   type PixiAppHandle,
 } from '@altterisk/game-hub/spine';
 import { ControlRow, ControlSection, LayerPanel, SegmentedControl, ToggleRow, ViewerShell } from '@altterisk/game-hub/viewer';
@@ -62,10 +63,7 @@ function UnityViewer({ skin, height, parts, hasRplus, hasKr, hasBg, hasDam, show
           setSaving(false);
           const b64 = e.data.data as string;
           if (!b64) return; // capture failed Unity-side
-          const a = document.createElement('a');
-          a.href = `data:image/png;base64,${b64}`;
-          a.download = `${skin}.png`;
-          a.click();
+          saveBlob(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }), `${skin}.png`);
           break;
         }
       }
@@ -310,10 +308,7 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
     const resolution = span > 0 ? Math.min(density, 8192 / span) : density;
     const canvas = app.renderer.extract.canvas({ target: view.container, resolution }) as HTMLCanvasElement;
     view.setZones(zones);
-    const anchor = document.createElement('a');
-    anchor.href = canvas.toDataURL('image/png');
-    anchor.download = `${skin}.png`;
-    anchor.click();
+    void downloadCanvas(canvas, `${skin}.png`);
   };
 
   return (

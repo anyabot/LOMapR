@@ -310,7 +310,7 @@ function BuffLookup({ unitById }: { unitById: Record<string, UnitData> }) {
       ) : (
         <div className="hub-group-grid hub-group-grid--wide">
           <GroupCard title={activeGroup.name} count={rows.length}>
-            <Box as="table" className="hub-table--stack misc-table misc-table--buffs" w="100%">
+            <Box as="table" className="hub-table--stack lo-misc-table lo-misc-table--buffs" w="100%">
               <Box as="thead">
                 <Box as="tr">
                   <Box {...thProps} w="170px">Unit</Box>
@@ -331,7 +331,7 @@ function BuffLookup({ unitById }: { unitById: Record<string, UnitData> }) {
                         : <Text fontSize="xs" color="gray.600">—</Text>}
                     </Box>
                     {/* condition pills are nowrap in the skill-detail buff list; let them wrap here */}
-                    <Box {...tdProps} data-label="Conditions" className="misc-wrap-spans">
+                    <Box {...tdProps} data-label="Conditions" className="lo-misc-wrap-spans">
                       <BuffCondTags rep={e.buff} />
                     </Box>
                   </Box>
@@ -473,7 +473,7 @@ function DamageList({ unitById }: { unitById: Record<string, UnitData> }) {
 
       <div className="hub-group-grid hub-group-grid--wide">
         <GroupCard title={DMG_META[dmg].label} count={rows.length}>
-          <Box as="table" className="hub-table--stack misc-table misc-table--dmg" w="100%">
+          <Box as="table" className="hub-table--stack lo-misc-table lo-misc-table--dmg" w="100%">
             <Box as="thead">
               <Box as="tr">
                 <Box {...thProps} w="240px">Unit</Box>

@@ -147,9 +147,9 @@ export default function StageTabs({
           })()}
           <HStack spacing={2} flexWrap="wrap" justify="center">
             {stage.waves.map((e, index) => (
-              <div onClick={() => setCurrWave(index)} key={index} className={styles['wave-button']}>
+              <div onClick={() => setCurrWave(index)} key={index} className={styles['lo-wave-button']}>
                 {index === currWave ? (
-                  <Image src="/images/map-current.png" alt="current-wave" className={styles['wave-current']} />
+                  <Image src="/images/map-current.png" alt="current-wave" className={styles['lo-wave-current']} />
                 ) : null}
                 <Image src="/images/tbaricon/TbarIcon_MP_NightChick_N.png" alt={`wave-${index}`} />
               </div>
