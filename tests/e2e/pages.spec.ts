@@ -27,6 +27,7 @@ const CASES: PageCase[] = [
   { path: '/story',        title: full('Story'),                  heading: 'Story' },
   { path: '/iw',           title: full('Infinite War') },
   { path: '/exchange',     title: full('Exchange'),               heading: 'Exchange' },
+  { path: '/changelog',    title: full('Changelog'),              heading: 'Changelog' },
   // detail pages without params fall back to their list/empty state
   { path: '/units/detail', title: /./,                      text: 'Unit not found.' },
   { path: '/world/detail', title: full('Zone List') },
@@ -89,14 +90,23 @@ for (const c of CASES) {
   });
 }
 
-test('Etc navigation groups secondary tools', async ({ page }) => {
+test('navigation has Home first, then Database, Tools and Site', async ({ page }) => {
   await page.goto('/');
+  const navLink = (name: string) => page.getByRole('link', { name, exact: true }).and(page.locator(':not(.hub-glass-chip)'));
   const drawer = page.getByRole('button', { name: 'Menu', exact: true });
+  const open = async (group: string) => {
+    const button = page.getByRole('button', { name: group, exact: true });
+    if (await button.isVisible()) await button.click();
+  };
   if (await drawer.isVisible()) await drawer.click();
-  else await page.getByRole('button', { name: 'Etc' }).click();
-  await expect(page.getByRole('link', { name: 'NPC Viewer', exact: true })).toHaveAttribute('href', '/npcs/');
-  await expect(page.getByRole('link', { name: 'Gacha Simulator', exact: true })).toHaveAttribute('href', '/gacha/');
-  await expect(page.getByRole('link', { name: 'Team Builder', exact: true })).toHaveAttribute('href', '/team/');
-  await expect(page.getByRole('link', { name: 'Misc Categories', exact: true })).toHaveAttribute('href', '/misc/');
-  await expect(page.getByRole('link', { name: 'Exchange', exact: true })).toHaveAttribute('href', '/exchange/');
+  else await open('Database');
+  await expect(navLink('NPC Viewer')).toHaveAttribute('href', '/npcs/');
+  await expect(navLink('Misc Categories')).toHaveAttribute('href', '/misc/');
+  await expect(navLink('Exchange')).toHaveAttribute('href', '/exchange/');
+  if (!(await drawer.isVisible())) await open('Tools');
+  await expect(navLink('Gacha Simulator')).toHaveAttribute('href', '/gacha/');
+  await expect(navLink('Team Builder')).toHaveAttribute('href', '/team/');
+  await expect(navLink('Home').first()).toHaveAttribute('href', '/');
+  if (!(await drawer.isVisible())) await open('Site');
+  await expect(navLink('Changelog')).toHaveAttribute('href', '/changelog/');
 });

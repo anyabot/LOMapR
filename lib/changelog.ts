@@ -52,6 +52,8 @@ export const RELEASES: Release[] = [
   },
 ];
 
+export const KIND_LABEL: Record<string, string> = { data: 'Data', feature: 'New', fix: 'Fix' };
+
 export const seen = createSeenStore('lomapr.seen');
 
 export const changelogKey = `changelog:${RELEASES[0].date}`;

@@ -1,8 +1,12 @@
 import { test, expect, Page } from './test';
 
-const openMenuIfCollapsed = async (page: Page) => {
+const siteNav = async (page: Page) => {
   const toggle = page.getByRole('button', { name: 'Menu', exact: true });
-  if (await toggle.isVisible()) await toggle.click();
+  if (await toggle.isVisible()) {
+    await toggle.click();
+    return page.getByRole('dialog');
+  }
+  return page.locator('.hub-bar, .hub-sidebar');
 };
 
 test.describe('site navigation', () => {
@@ -20,8 +24,8 @@ test.describe('site navigation', () => {
     test(`nav link ${name} navigates without a reload`, async ({ page }) => {
       await page.goto('/');
       await page.evaluate(() => { (window as any).__spa = true; });
-      await openMenuIfCollapsed(page);
-      await page.getByRole('link', { name, exact: true }).first().click();
+      const nav = await siteNav(page);
+      await nav.getByRole('link', { name, exact: true }).filter({ visible: true }).first().click();
       await expect(page).toHaveURL(url);
       expect(await page.evaluate(() => (window as any).__spa)).toBe(true);
     });
@@ -29,8 +33,8 @@ test.describe('site navigation', () => {
 
   test('back returns to the previous page', async ({ page }) => {
     await page.goto('/');
-    await openMenuIfCollapsed(page);
-    await page.getByRole('link', { name: 'Units', exact: true }).first().click();
+    const nav = await siteNav(page);
+    await nav.getByRole('link', { name: 'Units', exact: true }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/units\/$/);
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'LOMapR', exact: true }).first()).toBeVisible({ timeout: 15_000 });

@@ -14,6 +14,7 @@ const nextConfig = {
   // server-side redirect is redundant anyway.
   skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
+  experimental: { agentUpgrade: 'security' },
   // Proxy Unity-viewer bundle paths to the asset domain (the Unity app builds
   // /models/* and /rebuilt/* URLs relative to its own origin, so they must be
   // resolved server-side). /skins/* is proxied for dev convenience only — the
