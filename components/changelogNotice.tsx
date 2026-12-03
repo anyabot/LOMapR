@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { ChangelogDialog } from '@altterisk/game-hub';
-import { RELEASES, changelogKey, seen } from '@/lib/changelog';
-
-const KIND_LABEL: Record<string, string> = { data: 'Data', feature: 'New', fix: 'Fix' };
+import { KIND_LABEL, RELEASES, changelogKey, seen } from '@/lib/changelog';
 
 export default function ChangelogNotice() {
   useEffect(() => {

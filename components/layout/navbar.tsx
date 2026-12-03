@@ -1,51 +1,67 @@
 import NextLink from '@/components/link';
 import { useRouter } from 'next/router';
-import { NavMenu, routerLinks, type HubMenuGroup } from '@altterisk/game-hub';
+import { NavMenu, routerLinks, type HubMenuGroup, type NavIconName } from '@altterisk/game-hub';
 import NavLink from './navlink';
 import { RegionSelect, TranslationMenu } from './navcontent';
 
 export const nextLink = routerLinks(NextLink);
 
-const MAIN_LINKS = [
-  ["/", "Home"],
-  ["/units", "Units"],
-  ["/skins", "Skins"],
-  ["/equipment", "Equipment"],
-  ["/world", "World"],
-  ["/story", "Story"],
-  ["/sanctum", "Sanctum"],
-  ["/enemies", "Enemies"],
-  ["/iw", "Infinite War"],
-] as const;
+type NavEntry = readonly [href: string, label: string, icon: NavIconName];
 
-const ETC_LINKS = [
-  ["/npcs", "NPC Viewer"],
-  ["/gacha", "Gacha Simulator"],
-  ["/team", "Team Builder"],
-  ["/misc", "Misc Categories"],
-  ["/exchange", "Exchange"],
-] as const;
+const NAV_GROUPS: readonly { title: string; links: readonly NavEntry[] }[] = [
+  {
+    title: "Database",
+    links: [
+      ["/units", "Units", "units"],
+      ["/skins", "Skins", "cards"],
+      ["/equipment", "Equipment", "equipment"],
+      ["/enemies", "Enemies", "enemies"],
+      ["/world", "World", "stages"],
+      ["/story", "Story", "story"],
+      ["/sanctum", "Sanctum", "buffs"],
+      ["/iw", "Infinite War", "dps"],
+      ["/npcs", "NPC Viewer", "people"],
+      ["/misc", "Misc Categories", "collection"],
+      ["/exchange", "Exchange", "items"],
+    ],
+  },
+  {
+    title: "Tools",
+    links: [
+      ["/team", "Team Builder", "team"],
+      ["/gacha", "Gacha Simulator", "gacha"],
+    ],
+  },
+  {
+    title: "Site",
+    links: [["/changelog", "Changelog", "changelog"]],
+  },
+];
+
+const HOME: NavEntry = ["/", "Home", "home"];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+const menuItems = (links: readonly NavEntry[], pathname: string) =>
+  links.map(([href, label, icon]) => ({ href, label, icon, active: isActive(pathname, href) }));
 
 export function NavItems() {
   const { pathname } = useRouter();
   return (
     <>
-      {MAIN_LINKS.map(([href, label]) => <NavLink key={href} to={href}>{label}</NavLink>)}
-      <NavMenu
-        label="Etc"
-        renderLink={nextLink}
-        items={ETC_LINKS.map(([href, label]) => ({ href, label, active: isActive(pathname, href) }))}
-      />
+      <NavLink to={HOME[0]}>{HOME[1]}</NavLink>
+      {NAV_GROUPS.map((g) => (
+        <NavMenu key={g.title} label={g.title} renderLink={nextLink} items={menuItems(g.links, pathname)} />
+      ))}
     </>
   );
 }
 
 export function navMenu(pathname: string): HubMenuGroup[] {
-  const items = (links: readonly (readonly [string, string])[]) =>
-    links.map(([href, label]) => ({ href, label, active: isActive(pathname, href) }));
-  return [{ items: items(MAIN_LINKS) }, { title: "Etc", items: items(ETC_LINKS) }];
+  return [
+    { items: menuItems([HOME], pathname) },
+    ...NAV_GROUPS.map((g) => ({ title: g.title, items: menuItems(g.links, pathname) })),
+  ];
 }
 
 export function NavActions() {

@@ -20,6 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       nav={<NavItems />}
       actions={<NavActions />}
       menu={menu}
+      sidebar
       renderLink={nextLink}
       belowBar={<GlobalLoader />}
       footer={FOOTER}
