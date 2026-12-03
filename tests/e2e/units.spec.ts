@@ -1,6 +1,8 @@
 import { test, expect } from './test';
 import { SAMPLE } from './fixtures';
 
+const SEARCH = /^Name, or g:ss/;
+
 test.describe('/units', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/units');
@@ -23,14 +25,25 @@ test.describe('/units', () => {
   });
 
   test('search narrows the grid to matching units', async ({ page }) => {
-    await page.getByPlaceholder('Search name or code').fill(SAMPLE.unit.name);
+    await page.getByPlaceholder(SEARCH).fill(SAMPLE.unit.name);
     await expect(page.getByText(SAMPLE.unit.name, { exact: true }).first()).toBeVisible();
     // a nonsense query empties the grid
-    await page.getByPlaceholder('Search name or code').fill('zzz-no-such-unit');
+    await page.getByPlaceholder(SEARCH).fill('zzz-no-such-unit');
     await expect(page.getByText('No units match the current filters.')).toBeVisible();
     // the clear button restores the full grid
     await page.getByRole('button', { name: 'Clear search' }).click();
     await expect(page.getByText('No units match the current filters.')).toBeHidden();
+  });
+
+  test('a field query narrows the grid and says how it was read', async ({ page }) => {
+    await page.getByPlaceholder(SEARCH).fill('g:ss role:supporter');
+    await expect(page.locator('.hub-query-status')).toContainText('grade SS and role Supporter');
+    await expect(page.getByRole('heading', { name: 'Light', exact: true })).toBeVisible();
+    await page.getByPlaceholder(SEARCH).fill('buff:atk>=30@ally');
+    await expect(page.locator('.hub-query-status')).toContainText('buff ATK ≥ 30 on allies', { timeout: 15_000 });
+    await expect(page.getByText(/^\d+ units$/)).not.toHaveText('0 units');
+    await page.getByPlaceholder(SEARCH).fill('buff:nonsense');
+    await expect(page.locator('.hub-query-status')).toContainText('(ignored)');
   });
 
   test('type filter hides the other class-type sections', async ({ page }) => {
@@ -57,7 +70,7 @@ test.describe('/units', () => {
   });
 
   test('clicking a unit tile opens its detail page', { tag: '@smoke' }, async ({ page }) => {
-    await page.getByPlaceholder('Search name or code').fill(SAMPLE.unit.name);
+    await page.getByPlaceholder(SEARCH).fill(SAMPLE.unit.name);
     await page.getByText(SAMPLE.unit.name, { exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`/units/${SAMPLE.unit.id}/`));
     await expect(page.getByRole('heading', { name: SAMPLE.unit.name, exact: true })).toBeVisible({ timeout: 15_000 });

@@ -1,24 +1,24 @@
 import { test, expect } from './test';
 
 // KR data is ahead of global, so a KR-only unit must appear only under the KR region.
-const KR_ONLY = { id: 'Char_BR_MariaGrace_N', name: 'Maria Grace' };
+const KR_ONLY = { id: 'Char_3P_Charybdis_N', name: 'Charybdis' };
 
 test.describe('region switching', () => {
   test('KR-only unit is hidden on the global server', async ({ page }) => {
     await page.goto('/units');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByPlaceholder('Search name or code').fill(KR_ONLY.name);
+    await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText('No units match the current filters.')).toBeVisible();
   });
 
   test('?server=kr forces the KR region and reveals the unit', { tag: '@smoke' }, async ({ page }) => {
     await page.goto('/units?server=kr');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByPlaceholder('Search name or code').fill(KR_ONLY.name);
+    await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     const tile = page.getByText(KR_ONLY.name, { exact: true }).first();
     await expect(tile).toBeVisible({ timeout: 15_000 });
     // the debounced search URL update would otherwise cancel the click's navigation
-    await expect(page).toHaveURL(/q=Maria/);
+    await expect(page).toHaveURL(/q=Charybdis/);
 
     await tile.click();
     await expect(page).toHaveURL(new RegExp(`/units/${KR_ONLY.id}/`));
@@ -28,7 +28,7 @@ test.describe('region switching', () => {
   test('navbar region select refetches units for KR', async ({ page }) => {
     await page.goto('/units');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByPlaceholder('Search name or code').fill(KR_ONLY.name);
+    await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText('No units match the current filters.')).toBeVisible();
 
     // the navbar region select is the page's combobox showing "Global"
@@ -67,19 +67,19 @@ test.describe('region switching', () => {
     await page.goto('/units');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('combobox').filter({ hasText: 'Global' }).selectOption('kr');
-    await page.getByPlaceholder('Search name or code').fill(KR_ONLY.name);
+    await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText(KR_ONLY.name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // reload: the persisted KR choice is restored
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByPlaceholder('Search name or code').fill(KR_ONLY.name);
+    await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText(KR_ONLY.name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // ?server=global beats the persisted KR region
     await page.goto('/units?server=global');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByPlaceholder('Search name or code').fill(KR_ONLY.name);
+    await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText('No units match the current filters.')).toBeVisible({ timeout: 15_000 });
   });
 

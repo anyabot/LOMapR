@@ -64,6 +64,9 @@ export function navMenu(pathname: string): HubMenuGroup[] {
   ];
 }
 
+export const navPages = (): [href: string, label: string][] =>
+  [HOME, ...NAV_GROUPS.flatMap((g) => g.links)].map(([href, label]) => [href, label]);
+
 export function NavActions() {
   return (
     <>

@@ -25,6 +25,7 @@ import { MiscAoeEntry, MiscBuffEntry, MiscBuffTypeMeta, MiscSkillMeta } from '@/
 import { SkillBuff } from '@/interfaces/skill';
 import { UnitData } from '@/interfaces/unit';
 import { iconSrc } from '@/lib/imageSrc';
+import { buffValueAtLevel } from '@/lib/unitQuery';
 
 const DESCRIPTION = 'Last Origin units grouped by skill effect: buffs, debuffs and their targets.';
 
@@ -95,9 +96,6 @@ const TARGET_FILTERS = [
 const triggerOptionLabel = (t: number) =>
   (TRIGGER_LABELS[t] ?? `Trigger ${t}`).replace('{0}', 'N').replace('{key}', '…');
 
-const buffValueAtLevel = (buff: SkillBuff, level: number) => buff.vals
-  ? buff.vals[Math.min(level - 1, buff.vals.length - 1)]
-  : Math.round((buff.val + buff.gain * (level - 1)) * 10000) / 10000;
 
 type ValueDirection = -1 | 0 | 1;
 type BuffSig = MiscBuffTypeMeta['sig'][number];

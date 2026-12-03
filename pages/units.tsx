@@ -1,15 +1,17 @@
 import { useAppSelector, useAppDispatch } from '@/hooks';
 import { selectUnits, selectUnitStatus, fetchUnitsAsync } from '@/store/unitSlice';
-import { memo, useDeferredValue, useEffect, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useTranslationVersion } from '@/lib/translationVersion';
 import { UnitData } from '@/interfaces/unit';
 import {
   VStack, HStack, Center, Text, Heading, Badge, Box, Image, Wrap, WrapItem,
 } from '@altterisk/game-hub/ui';
-import { ListToolbar, SearchBox, FilterPanel, FilterRow, FilterChip, EmptyState, UnitTile } from '@altterisk/game-hub';
+import { ListToolbar, SearchBox, FilterPanel, FilterRow, FilterChip, EmptyState, UnitTile, QueryStatus, QuerySyntax } from '@altterisk/game-hub';
 import { nextLink } from '@/lib/hubLink';
 import { rankTag, rankColor, roleRankIcon, typeIcon, roleIcon, bodyIcon, factionIcon, factionKey,
-  factionName, filterValueAllowed, unitDisplayName } from '@/lib/rank';
+  filterValueAllowed, unitDisplayName } from '@/lib/rank';
+import { UNIT_QUERY_EXAMPLES, UNIT_QUERY_ROWS, factionOptions } from '@/lib/unitQuery';
+import { useUnitQuery } from '@/lib/useUnitQuery';
 import { chipColor, countActive, fillModes, useListUrl, useUrlText } from '@/lib/listUrl';
 import { Seo } from '@/components/seo';
 import { useStableList } from '@/lib/useStableList';
@@ -54,21 +56,8 @@ export default function Units() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilters = countActive(types, roles, bodies, grades, factions);
 
-  const factionChips = (() => {
-    const byKey = new Map<string, { icon: string; names: Map<string, number> }>();
-    for (const u of Object.values(units)) {
-      if (!u.faction) continue;
-      const key = factionKey(u.faction.icon);
-      const f = byKey.get(key) ?? { icon: u.faction.icon, names: new Map() };
-      const name = factionName(u.faction.name);
-      if (name !== u.faction.name && !/^\d+$/.test(name)) f.names.set(name, (f.names.get(name) ?? 0) + 1);
-      byKey.set(key, f);
-    }
-    return Array.from(byKey, ([key, f]) => {
-      const best = Array.from(f.names).sort((a, b) => b[1] - a[1])[0];
-      return { key, icon: f.icon, label: best ? best[0] : key.replace(/([a-z])([A-Z])/g, '$1 $2') };
-    }).sort((a, b) => a.label.localeCompare(b.label));
-  })();
+  const factionChips = useMemo(() => factionOptions(units), [units]);
+  const { query, loading: queryLoading } = useUnitQuery(deferredSearch, units);
 
   function matches(u: UnitData) {
     if (!filterValueAllowed(u.type as TypeKey, types)) return false;
@@ -76,11 +65,7 @@ export default function Units() {
     if (!filterValueAllowed(u.body as BodyKey, bodies)) return false;
     if (!filterValueAllowed(u.rarity, grades)) return false;
     if (!filterValueAllowed(u.faction ? factionKey(u.faction.icon) : '', factions)) return false;
-    if (deferredSearch) {
-      const q = deferredSearch.toLowerCase();
-      if (!unitName(u).toLowerCase().includes(q) && !(u.id || '').replace(/^Char_[^_]+_/, '').toLowerCase().includes(q)) return false;
-    }
-    return true;
+    return query.test(u);
   }
 
   const shown = useStableList(Object.values(units).filter(matches));
@@ -104,11 +89,13 @@ export default function Units() {
 
         <Box>
           <ListToolbar
-            search={<SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Search name or code" />}
+            search={<SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Name, or g:ss buff:atk>=30…" />}
             count={`${shown.length} units`}
             activeFilters={activeFilters + (searchTerm ? 1 : 0)}
             onClearFilters={() => { setSearchTerm(''); list.clear(FILTER_KEYS); }}
           />
+          <QueryStatus query={query} loading={queryLoading} />
+          <QuerySyntax rows={UNIT_QUERY_ROWS} examples={UNIT_QUERY_EXAMPLES} onPick={setSearchTerm} />
           <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters}>
             <FilterRow label="Type">
               {TYPES.map((ty) => (
@@ -150,7 +137,7 @@ export default function Units() {
         </Box>
 
         {shown.length === 0 ? (
-          <EmptyState title="No units match the current filters." />
+          queryLoading ? null : <EmptyState title="No units match the current filters." />
         ) : (
           <UnitTables shown={shown} types={activeTypes} roles={activeRoles} grades={activeGrades} />
         )}

@@ -30,6 +30,10 @@
 html,
 body {
   max-width: 100vw;
+}
+
+/* html must keep overflow visible so this moves to the viewport; on both, body scrolls itself and the sticky bar never sticks. */
+body {
   overflow-x: hidden;
 }
 
