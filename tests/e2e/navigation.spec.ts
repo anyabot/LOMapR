@@ -40,6 +40,27 @@ test.describe('site navigation', () => {
     await expect(page.getByRole('heading', { name: 'LOMapR', exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });
 
+  test('the top bar stays on screen while the page scrolls', async ({ page }) => {
+    await page.goto('/units');
+    await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.mouse.wheel(0, 2000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+    expect(await page.locator('.hub-bar').evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+  });
+
+  test('quick search finds a unit by name and lists the units a query matches', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Control+k');
+    const box = page.locator('dialog[open]');
+    await page.keyboard.type('griffon');
+    await expect(box.getByText('P/A-00 Griffon', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/units\/Char_BR_PA00EL_N\/$/);
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('role:defender buff:barrier');
+    await expect(box.getByText(/units: role Defender and buff Barrier/)).toBeVisible({ timeout: 15_000 });
+  });
+
   test('unknown path renders the 404 page', async ({ page }) => {
     const response = await page.goto('/no-such-page');
     expect(response?.status()).toBe(404);

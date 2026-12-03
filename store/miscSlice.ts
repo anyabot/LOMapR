@@ -102,6 +102,8 @@ const bucketOf = (state: RootState) => state.misc.byRegion[state.region.region];
 export const selectMiscIndex = (state: RootState) => bucketOf(state).index;
 export const selectMiscStatus = (state: RootState) => bucketOf(state).status;
 export const selectMiscBuffs = (state: RootState, type: number) => bucketOf(state).buffs[type];
+export const selectMiscBuffMap = (state: RootState) => bucketOf(state).buffs;
+export const selectMiscBuffStatusMap = (state: RootState) => bucketOf(state).buffStatus;
 export const selectMiscBuffStatus = (state: RootState, type: number) =>
   bucketOf(state).buffStatus[type] ?? 'idle';
 

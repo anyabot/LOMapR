@@ -395,7 +395,7 @@ const Pill = ({ bg, color, children }: { bg: string; color: string; children: Re
 
 // Value is a ratio regardless of `fmt`. Mirrors _RATIO_TYPES in build/buffs.py;
 // divergences are recorded in .ai/knowledge/schemas.md.
-const RATIO_TYPES = new Set([
+export const RATIO_TYPES = new Set([
   1, 3, 5, 7, 9, 11, 13, 15, 17, 19,
   24, 29, 30, 31, 32,
   36, 37,
