@@ -24,6 +24,32 @@ test.describe('/units', () => {
     expect(loaded).toBeGreaterThan(0);
   });
 
+  test('a unit page walks the filtered list it came from', async ({ page }) => {
+    await page.getByPlaceholder(SEARCH).fill('g:ss role:supporter');
+    await expect(page).toHaveURL(/q=/);
+    const tiles = page.locator('a[href^="/units/Char_"]');
+    await expect(tiles.first()).toBeVisible({ timeout: 15_000 });
+    const second = await tiles.nth(1).getAttribute('href');
+    await tiles.first().click();
+    const nav = page.getByRole('navigation', { name: 'Units in this list' });
+    await expect(nav).toContainText(/1 \/ \d+/, { timeout: 15_000 });
+    await nav.getByRole('link', { name: /Next/ }).click();
+    await expect(page).toHaveURL(new RegExp(second!));
+    await expect(nav).toContainText(/2 \/ \d+/);
+    await nav.getByRole('link', { name: /Back to the list/ }).click();
+    await expect(page).toHaveURL(/\/units\/\?.*q=/);
+  });
+
+  test('Body and Faction sit under More filters', async ({ page }) => {
+    const panel = page.locator('.hub-filter-panel');
+    const toggle = panel.getByRole('button', { name: /^Filters/ });
+    if (await toggle.isVisible()) await toggle.click();
+    await expect(panel.getByText('Grade', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Faction', { exact: true })).toHaveCount(0);
+    await panel.getByRole('button', { name: /More filters/ }).click();
+    await expect(panel.getByText('Faction', { exact: true })).toBeVisible();
+  });
+
   test('search narrows the grid to matching units', async ({ page }) => {
     await page.getByPlaceholder(SEARCH).fill(SAMPLE.unit.name);
     await expect(page.getByText(SAMPLE.unit.name, { exact: true }).first()).toBeVisible();

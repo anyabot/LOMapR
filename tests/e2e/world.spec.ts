@@ -34,6 +34,6 @@ test.describe('world drill-down', () => {
 
   test('unknown world id 404s', async ({ page }) => {
     await page.goto('/world/detail?id=NoSuchWorld');
-    await expect(page.getByText('404')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Page not found', { exact: true })).toBeVisible({ timeout: 15_000 });
   });
 });

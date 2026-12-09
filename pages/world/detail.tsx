@@ -24,6 +24,7 @@ import {
 } from '@altterisk/game-hub/ui';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from '@altterisk/game-hub/ui';
 import { Breadcrumbs, PageHeader, Panel } from '@altterisk/game-hub';
+import { TimeLeft } from '@altterisk/game-hub/time';
 import { Seo } from '@/components/seo';
 import { iconSrc } from '@/lib/imageSrc';
 import { worldHref, zoneHref } from '@/lib/href';
@@ -166,6 +167,7 @@ export default function Home() {
                   </Badge>
                   <Badge borderRadius="full" px={2}>{w.zones.length} {w.zones.length === 1 ? 'zone' : 'zones'}</Badge>
                   {w.end ? <Badge colorScheme="orange" borderRadius="full" px={2}>Ends {w.end}</Badge> : null}
+                  {w.end ? <TimeLeft window={{ end: w.end.replace(/\//g, '-') }} /> : null}
                 </HStack>
               }
               actions={<CopyLink path={worldHref(id)} />}

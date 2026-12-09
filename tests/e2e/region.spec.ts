@@ -1,4 +1,14 @@
-import { test, expect } from './test';
+import { test, expect, type Page } from './test';
+
+// the server choice lives in Settings: the bar's gear on wide screens, inside the menu drawer on phones
+async function setServer(page: Page, server: 'Global' | 'KR') {
+  const drawer = page.getByRole('button', { name: 'Menu' });
+  if (await drawer.isVisible()) await drawer.click();
+  await page.locator('button[aria-label="Settings"]:visible').first().click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('button', { name: new RegExp(`${server}$`) }).click();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+}
 
 // KR data is ahead of global, so a KR-only unit must appear only under the KR region.
 const KR_ONLY = { id: 'Char_3P_Charybdis_N', name: 'Charybdis' };
@@ -25,18 +35,17 @@ test.describe('region switching', () => {
     await expect(page.getByRole('heading', { name: KR_ONLY.name, exact: true })).toBeVisible({ timeout: 15_000 });
   });
 
-  test('navbar region select refetches units for KR', async ({ page }) => {
+  test('Settings server switch refetches units for KR', async ({ page }) => {
     await page.goto('/units');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
     await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText('No units match the current filters.')).toBeVisible();
 
-    // the navbar region select is the page's combobox showing "Global"
-    await page.getByRole('combobox').filter({ hasText: 'Global' }).selectOption('kr');
+    await setServer(page, 'KR');
     await expect(page.getByText(KR_ONLY.name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // switching back to global hides it again
-    await page.getByRole('combobox').filter({ hasText: 'Global' }).selectOption('global');
+    await setServer(page, 'Global');
     await expect(page.getByText('No units match the current filters.')).toBeVisible({ timeout: 15_000 });
   });
 
@@ -46,7 +55,7 @@ test.describe('region switching', () => {
     await expect(page.getByRole('heading', { name: 'Constantia S2', exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Stats', exact: true })).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole('combobox').filter({ hasText: 'Global' }).selectOption('kr');
+    await setServer(page, 'KR');
 
     // the page must come back with KR data, not sit on the loading spinner
     await expect(page.getByRole('heading', { name: 'Constantia S2', exact: true })).toBeVisible({ timeout: 15_000 });
@@ -66,7 +75,7 @@ test.describe('region switching', () => {
   test('region persists across reloads and ?server= overrides it', async ({ page }) => {
     await page.goto('/units');
     await expect(page.getByRole('heading', { name: 'Units', exact: true })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('combobox').filter({ hasText: 'Global' }).selectOption('kr');
+    await setServer(page, 'KR');
     await page.getByPlaceholder(/^Name, or g:ss/).fill(KR_ONLY.name);
     await expect(page.getByText(KR_ONLY.name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 

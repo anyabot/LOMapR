@@ -1,5 +1,5 @@
 import { Html, Head, Main, NextScript } from 'next/document';
-import { sidebarInitScript } from '@altterisk/game-hub';
+import { settingsInitScript, sidebarInitScript } from '@altterisk/game-hub';
 
 export default function Document() {
   return (
@@ -8,6 +8,7 @@ export default function Document() {
       <Head>
         <link rel="icon" type="image/png" href="/images/icons/Ev_Consumable_BADKSticker.png" />
         <script dangerouslySetInnerHTML={{ __html: sidebarInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: settingsInitScript }} />
       </Head>
       <body>
         <Main />

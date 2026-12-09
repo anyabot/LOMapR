@@ -17,6 +17,7 @@ export function withSlashUrl(href: string | UrlObject): string | UrlObject {
 
 const seg = (s: string | number) => encodeURIComponent(String(s));
 export const unitHref = (id: string) => `/units/${seg(id)}/`;
+export const UNIT_LIST_KEY = 'units';
 export const worldHref = (id: string) => `/world/${seg(id)}/`;
 export const zoneHref = (id: string, zone: string | number) => `/world/${seg(id)}/${seg(zone)}/`;
 export const stageHref = (id: string, zone: string | number, stage: string) => `${zoneHref(id, zone)}${seg(stage)}/`;

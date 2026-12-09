@@ -3,6 +3,15 @@ import { createSeenStore } from '@altterisk/game-hub/persist';
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-10',
+    entries: [
+      { kind: 'feature', text: 'Settings (gear in the bar): server, translation layers, voice volume, motion, high contrast and internal IDs, in one place.' },
+      { kind: 'feature', text: 'Previous / next on unit pages, in the order of the unit list you came from (← → keys too).' },
+      { kind: 'feature', text: 'Rarely used filters on units, enemies and equipment fold under "More filters".' },
+      { kind: 'feature', text: 'Time left on the current event, and links back to the main lists on the not-found page.' },
+    ],
+  },
+  {
     date: '2026-10-08',
     title: 'Global 1.4.7 / KR 2.6.18',
     entries: [
@@ -56,4 +65,10 @@ export const KIND_LABEL: Record<string, string> = { data: 'Data', feature: 'New'
 
 export const seen = createSeenStore('lomapr.seen');
 
-export const changelogKey = `changelog:${RELEASES[0].date}`;
+const releaseKey = (r: Release) => `changelog:${r.date}`;
+
+export const changelogKey = releaseKey(RELEASES[0]);
+
+const RELEASE_KEYS = RELEASES.map(releaseKey);
+
+export const useUnseenReleases = () => seen.useUnseenCount(RELEASE_KEYS);

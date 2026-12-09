@@ -34,6 +34,7 @@ import { Toaster } from '@altterisk/game-hub/ui'
 import '@altterisk/game-hub/ui-reset.css'
 import '@altterisk/game-hub/ui.css'
 import '@altterisk/game-hub/hub.css'
+import '@altterisk/game-hub/fonts.css'
 import '@altterisk/game-hub/components.css'
 import '@/styles/site.css'
 
