@@ -6,7 +6,10 @@ import { UnitData } from '@/interfaces/unit';
 import {
   VStack, HStack, Center, Text, Heading, Badge, Box, Image, Wrap, WrapItem,
 } from '@altterisk/game-hub/ui';
-import { ListToolbar, SearchBox, FilterPanel, FilterRow, FilterChip, EmptyState, UnitTile, QueryStatus, QuerySyntax } from '@altterisk/game-hub';
+import { useRouter } from 'next/router';
+import {
+  ListToolbar, SearchBox, FilterPanel, FilterRow, FilterChip, EmptyState, UnitTile, QueryStatus, QuerySyntax, useListContext,
+} from '@altterisk/game-hub';
 import { nextLink } from '@/lib/hubLink';
 import { rankTag, rankColor, roleRankIcon, typeIcon, roleIcon, bodyIcon, factionIcon, factionKey,
   filterValueAllowed, unitDisplayName } from '@/lib/rank';
@@ -16,7 +19,7 @@ import { chipColor, countActive, fillModes, useListUrl, useUrlText } from '@/lib
 import { Seo } from '@/components/seo';
 import { useStableList } from '@/lib/useStableList';
 import { iconSrc } from '@/lib/imageSrc';
-import { unitHref } from '@/lib/href';
+import { UNIT_LIST_KEY, unitHref } from '@/lib/href';
 
 const DESCRIPTION = 'Playable Last Origin units with stats, skills and skins.';
 
@@ -34,6 +37,13 @@ const FILTER_KEYS = ['type', 'role', 'body', 'grade', 'faction'];
 
 const unitName = unitDisplayName;
 const EAGER_PER_COLUMN = 4;
+
+const cellUnits = (shown: readonly UnitData[], type: TypeKey, role: RoleKey, grade: number) => shown
+  .filter((u) => u.type === type && u.role === role && u.rarity === grade)
+  .sort((a, b) => unitName(a).localeCompare(unitName(b)));
+
+const gridOrder = (shown: readonly UnitData[], types: readonly TypeKey[], roles: readonly RoleKey[], grades: readonly number[]) =>
+  types.flatMap((ty) => grades.flatMap((g) => roles.flatMap((r) => cellUnits(shown, ty, r, g).map((u) => u.id))));
 
 export default function Units() {
   useTranslationVersion();
@@ -54,7 +64,8 @@ export default function Units() {
   const grades = fillModes(GRADES, list.modes('grade'));
   const factions = list.modes('faction');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = countActive(types, roles, bodies, grades, factions);
+  const moreActive = countActive(bodies, factions);
+  const activeFilters = countActive(types, roles, grades) + moreActive;
 
   const factionChips = useMemo(() => factionOptions(units), [units]);
   const { query, loading: queryLoading } = useUnitQuery(deferredSearch, units);
@@ -73,6 +84,9 @@ export default function Units() {
   const activeTypes = useStableList(TYPES.filter((ty) => filterValueAllowed(ty, types)));
   const activeRoles = useStableList(ROLES.filter((r) => filterValueAllowed(r, roles)));
   const activeGrades = useStableList([...GRADES].filter((g) => filterValueAllowed(g, grades)).reverse());  // SS at top
+  const { asPath } = useRouter();
+  const order = useMemo(() => gridOrder(shown, activeTypes, activeRoles, activeGrades), [shown, activeTypes, activeRoles, activeGrades]);
+  useListContext(UNIT_LIST_KEY, order, asPath, ready && order.length > 0);
 
   if (status === 'failed') {
     return (<><Seo title="Units" description={DESCRIPTION} /><Center py={20}><Text color="red.300">Failed to load units.</Text></Center></>);
@@ -96,7 +110,29 @@ export default function Units() {
           />
           <QueryStatus query={query} loading={queryLoading} />
           <QuerySyntax rows={UNIT_QUERY_ROWS} examples={UNIT_QUERY_EXAMPLES} onPick={setSearchTerm} />
-          <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters}>
+          <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters} more={{
+            summary: 'Body, Faction',
+            active: moreActive,
+            content: (
+              <>
+                <FilterRow label="Body">
+                  {BODIES.map((b) => (
+                    <FilterChip key={b} mode={bodies[b]} color={chipColor('teal')} onClick={() => list.cycleMode('body', b)}>
+                      {bodyIcon(b) ? <Image src={bodyIcon(b)!} alt="" boxSize="16px" /> : null}{b}
+                    </FilterChip>
+                  ))}
+                </FilterRow>
+                <FilterRow label="Faction">
+                  {factionChips.map((f) => (
+                    <FilterChip key={f.key} mode={factions[f.key] ?? 0} color={chipColor('blue')}
+                      onClick={() => list.cycleMode('faction', f.key)}>
+                      {factionIcon(f.icon) ? <Image src={factionIcon(f.icon)!} alt="" boxSize="16px" /> : null}{f.label}
+                    </FilterChip>
+                  ))}
+                </FilterRow>
+              </>
+            ),
+          }}>
             <FilterRow label="Type">
               {TYPES.map((ty) => (
                 <FilterChip key={ty} mode={types[ty]} color={chipColor('green')} onClick={() => list.cycleMode('type', ty)}>
@@ -111,25 +147,10 @@ export default function Units() {
                 </FilterChip>
               ))}
             </FilterRow>
-            <FilterRow label="Body">
-              {BODIES.map((b) => (
-                <FilterChip key={b} mode={bodies[b]} color={chipColor('teal')} onClick={() => list.cycleMode('body', b)}>
-                  {bodyIcon(b) ? <Image src={bodyIcon(b)!} alt="" boxSize="16px" /> : null}{b}
-                </FilterChip>
-              ))}
-            </FilterRow>
             <FilterRow label="Grade">
               {GRADES.map((g) => (
                 <FilterChip key={g} mode={grades[g]} color={rankColor(g)} onClick={() => list.cycleMode('grade', String(g))}>
                   {rankTag(g)}
-                </FilterChip>
-              ))}
-            </FilterRow>
-            <FilterRow label="Faction">
-              {factionChips.map((f) => (
-                <FilterChip key={f.key} mode={factions[f.key] ?? 0} color={chipColor('blue')}
-                  onClick={() => list.cycleMode('faction', f.key)}>
-                  {factionIcon(f.icon) ? <Image src={factionIcon(f.icon)!} alt="" boxSize="16px" /> : null}{f.label}
                 </FilterChip>
               ))}
             </FilterRow>
@@ -151,12 +172,7 @@ const UnitTables = memo(function UnitTables({ shown, types, roles, grades }: {
   shown: UnitData[]; types: readonly TypeKey[]; roles: readonly RoleKey[]; grades: number[];
 }) {
   useTranslationVersion();
-  // cell lookup: type -> role -> grade -> units (name-sorted)
-  function cell(type: TypeKey, role: RoleKey, grade: number) {
-    return shown
-      .filter((u) => u.type === type && u.role === role && u.rarity === grade)
-      .sort((a, b) => unitName(a).localeCompare(unitName(b)));
-  }
+  const cell = (type: TypeKey, role: RoleKey, grade: number) => cellUnits(shown, type, role, grade);
   return (
     <>
     {types.map((type, ti) => (

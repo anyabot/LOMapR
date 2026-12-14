@@ -10,7 +10,7 @@ import {
   Tabs, Tab, TabList, TabPanels,
 } from '@altterisk/game-hub/ui';
 import {
-  Breadcrumbs, PageHeader, MetaChips, MetaChip, Panel, StatRows, UrlTabs, TabPanel, tabParam, LevelControl,
+  Breadcrumbs, UnitNeighbors, PageHeader, MetaChips, MetaChip, Panel, StatRows, UrlTabs, TabPanel, tabParam, LevelControl,
   type StatItem, type TabItem,
 } from '@altterisk/game-hub';
 import { nextRouterAdapter } from '@altterisk/game-hub/filters';
@@ -48,7 +48,7 @@ import {
 } from '@/lib/voice';
 import { ControlRow, ControlSection, SegmentedControl, ToggleRow } from '@altterisk/game-hub/viewer';
 import { iconSrc } from '@/lib/imageSrc';
-import { stageHref, unitHref } from '@/lib/href';
+import { UNIT_LIST_KEY, stageHref, unitHref } from '@/lib/href';
 
 // HP/ATK/DEF grow linearly from stat[grade].X[0] (lv1) to X[1]; the rest are flat.
 const LV_CAP = 100;
@@ -230,6 +230,8 @@ export default function UnitDetail() {
         image={unit.icon ? `/images/icons/${unit.icon}.png` : null} />
       <VStack align="stretch" spacing={4} py={4}>
         <Breadcrumbs renderLink={nextLink} items={[{ label: 'Units', href: '/units' }, { label: name }]} />
+        <UnitNeighbors listKey={UNIT_LIST_KEY} id={unit.id} hrefFor={unitHref} navigate={(href) => router.push(href)}
+          renderLink={nextLink} titleFor={(n) => (units[n] ? unitDisplayName(units[n]) : undefined)} />
 
         <PageHeader
           art={

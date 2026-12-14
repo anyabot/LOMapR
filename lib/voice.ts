@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { loadArchive, type ArchiveFiles } from '@altterisk/game-hub/archive';
 import { createSetting } from '@altterisk/game-hub/persist';
-import { createPlayer } from '@altterisk/game-hub/audio';
+import { createPlayer, type Player } from '@altterisk/game-hub/audio';
+import { volumeFor } from '@altterisk/game-hub';
 import type { Dub, UnitVoice, VoiceEntry, VoiceLine } from '@/interfaces/voice';
 import { fetchStringChunk, fetchUnitVoice, type Region } from './fetchData';
 import { isChunkLoaded, setChunkData } from './strings';
@@ -119,9 +120,34 @@ export function useEntryClips(entry: VoiceEntry | null, dub: Dub | null): Set<st
 }
 
 // ── playback: one line at a time, a new line replaces the current one ───────
-const player = createPlayer({ cacheSize: 200 });
+const playingListeners = new Set<() => void>();
+const makePlayer = (volume: number) => {
+  const p = createPlayer({ cacheSize: 200, volume });
+  p.subscribe(() => playingListeners.forEach((l) => l()));
+  return p;
+};
+let level = volumeFor('voice');
+let player: Player = makePlayer(level);
 
-export const useNowPlaying = player.useNowPlaying;
+// The hub player fixes its volume at creation, so a new Settings level gets a new player at the next clip.
+function voicePlayer(): Player {
+  const v = volumeFor('voice');
+  if (v !== level) {
+    player.stop();
+    level = v;
+    player = makePlayer(v);
+  }
+  return player;
+}
+
+const subscribePlaying = (l: () => void) => {
+  playingListeners.add(l);
+  return () => { playingListeners.delete(l); };
+};
+
+export function useNowPlaying(): string | null {
+  return useSyncExternalStore(subscribePlaying, () => player.playing(), () => null);
+}
 
 export function clipId(dub: Dub, clip: string): string {
   return `${dub}/${clip}`;
@@ -132,7 +158,7 @@ export function stopVoice() {
 }
 
 export function playClip(entry: VoiceEntry, dub: Dub, clip: string): Promise<boolean> {
-  return player.play(clipId(dub, clip), async () => {
+  return voicePlayer().play(clipId(dub, clip), async () => {
     const blob = await clipBlob(entry, dub, clip);
     return blob ? new Blob([blob], { type: 'audio/ogg' }) : null;
   });

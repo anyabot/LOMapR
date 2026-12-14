@@ -27,7 +27,7 @@ const CASES: PageCase[] = [
   { path: '/story',        title: full('Story'),                  heading: 'Story' },
   { path: '/iw',           title: full('Infinite War') },
   { path: '/exchange',     title: full('Exchange'),               heading: 'Exchange' },
-  { path: '/changelog',    title: full('Changelog'),              heading: 'Changelog' },
+  { path: '/changelog',    title: full("What's new"),             heading: "What's new" },
   // detail pages without params fall back to their list/empty state
   { path: '/units/detail', title: /./,                      text: 'Unit not found.' },
   { path: '/world/detail', title: full('Zone List') },
@@ -108,5 +108,5 @@ test('navigation has Home first, then Database, Tools and Site', async ({ page }
   await expect(navLink('Team Builder')).toHaveAttribute('href', '/team/');
   await expect(navLink('Home').first()).toHaveAttribute('href', '/');
   if (!(await drawer.isVisible())) await open('Site');
-  await expect(navLink('Changelog')).toHaveAttribute('href', '/changelog/');
+  await expect(navLink("What's new")).toHaveAttribute('href', '/changelog/');
 });

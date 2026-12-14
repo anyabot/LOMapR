@@ -114,7 +114,17 @@ export default function Home() {
             activeFilters={activeFilters + (searchTerm ? 1 : 0)}
             onClearFilters={() => { setSearchTerm(''); urlList.clear(FILTER_KEYS); }}
           />
-          <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters}>
+          <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters} more={{
+            summary: 'Usage',
+            active: usedMode ? 1 : 0,
+            content: (
+              <FilterRow label="Usage">
+                <FilterChip mode={usedMode} onClick={() => setUsedMode(nextFilterMode(usedMode))}>
+                  {usedMode === 1 ? 'Used only' : usedMode === -1 ? 'Unused only' : 'Used'}
+                </FilterChip>
+              </FilterRow>
+            ),
+          }}>
             <FilterRow label="Role">
               {ROLES.map((r) => (
                 <FilterChip key={r} mode={filterGroup[r]} color={chipColor('red')} onClick={() => handleSwitch(r)}>
@@ -128,11 +138,6 @@ export default function Home() {
                   {typeIcon(ty) ? <Image src={typeIcon(ty)!} alt="" boxSize="16px" /> : null}{ty}
                 </FilterChip>
               ))}
-            </FilterRow>
-            <FilterRow label="Usage">
-              <FilterChip mode={usedMode} onClick={() => setUsedMode(nextFilterMode(usedMode))}>
-                {usedMode === 1 ? 'Used only' : usedMode === -1 ? 'Unused only' : 'Used'}
-              </FilterChip>
             </FilterRow>
           </FilterPanel>
         </Box>

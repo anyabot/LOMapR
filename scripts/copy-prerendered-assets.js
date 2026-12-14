@@ -9,6 +9,9 @@ const root = path.join(__dirname, '..');
 loadEnvConfig(root);
 const DATA = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || '').replace(/\/$/, '');
 const IMAGE_HOSTS = 'https://hub.altterisk.cc https://firebasestorage.googleapis.com';
+const FEEDBACK = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_FEEDBACK_URL).origin; } catch { return ''; }
+})();
 
 // Inline scripts are allowed by hash; Cloudflare caps _headers at 100 rules and 2,000 characters a line.
 function scriptHashes(html) {
@@ -24,7 +27,7 @@ function csp(hashes) {
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${DATA} ${IMAGE_HOSTS}`,
     "font-src 'self' data:",
-    `connect-src 'self' data: blob: ${DATA}`,
+    `connect-src 'self' data: blob: ${DATA} ${FEEDBACK}`.trim(),
     `media-src 'self' data: blob: ${DATA}`,
     "worker-src 'self' blob:",
     "frame-src 'self'",

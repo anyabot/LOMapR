@@ -1,7 +1,5 @@
-import {
-  HStack, Select, Checkbox, Text, VStack,
-  Menu, MenuButton, MenuList, MenuItem, Button, Spinner,
-} from '@altterisk/game-hub/ui';
+import { HStack, Text, Spinner } from '@altterisk/game-hub/ui';
+import { SegmentedButtons, SettingRow } from '@altterisk/game-hub';
 import { useAppSelector, useAppDispatch } from "@/hooks";
 import { selectRegion, setRegion, Region } from "@/store/regionSlice";
 import {
@@ -10,10 +8,12 @@ import {
   setMtl, setKrMtl, setCommunity,
 } from "@/store/translationSlice";
 
-const REGION_OPTIONS: [Region, string][] = [
-  ["global", "🌐 Global"],
-  ["kr",     "🇰🇷 KR"],
+const REGION_OPTIONS: { value: Region; label: string }[] = [
+  { value: "global", label: "🌐 Global" },
+  { value: "kr",     label: "🇰🇷 KR" },
 ];
+
+const ON_OFF = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
 
 interface LayerDef {
   key:     "mtl" | "krMtl" | "community";
@@ -43,7 +43,7 @@ const LAYERS: LayerDef[] = [
   },
 ];
 
-export function TranslationMenu() {
+export function TranslationSettings() {
   const mtl       = useAppSelector(selectMtl);
   const krMtl     = useAppSelector(selectKrMtl);
   const community = useAppSelector(selectCommunity);
@@ -62,80 +62,34 @@ export function TranslationMenu() {
     community: (v: boolean) => dispatch(setCommunity(v)),
   };
 
-  const activeCount = [mtl, krMtl, community].filter(Boolean).length;
-  const label = activeCount === 0 ? "Translation" : `Translation (${activeCount})`;
-
   return (
-    <Menu closeOnSelect={false}>
-      <MenuButton
-        as={Button}
-        size="sm"
-        variant="outline"
-        borderColor="whiteAlpha.300"
-        _hover={{ borderColor: "whiteAlpha.500" }}
-        color={activeCount > 0 ? "accent.300" : "inherit"}
-        fontWeight="normal"
-      >
-        {label} ▾
-      </MenuButton>
-      <MenuList minW="240px" maxW="calc(100vw - 16px)" py={1}>
-        {LAYERS.map(({ key, label, desc, warning }) => (
-          <MenuItem
-            key={key}
-            onClick={() => setters[key](!values[key])}
-            px={3}
-            py={2}
-          >
-            <HStack align="flex-start" spacing={2} w="100%">
-              {loaded[key] ? (
-                <Checkbox
-                  isChecked={values[key]}
-                  colorScheme="accent"
-                  size="sm"
-                  onChange={(e) => { e.stopPropagation(); setters[key](e.target.checked); }}
-                  pointerEvents="none"
-                  mt="2px"
-                  flexShrink={0}
-                />
-              ) : (
-                <Spinner size="xs" color="whiteAlpha.400" mt="3px" flexShrink={0} />
-              )}
-              <VStack align="flex-start" spacing={0}>
-                <Text fontSize="sm" fontWeight="medium" lineHeight="short">
-                  {label}
-                </Text>
-                <Text fontSize="xs" color="whiteAlpha.600" lineHeight="short">
-                  {desc}
-                </Text>
-                {warning && (
-                  <Text fontSize="xs" color="orange.300" lineHeight="short">
-                    ⚠ {warning}
-                  </Text>
-                )}
-              </VStack>
-            </HStack>
-          </MenuItem>
-        ))}
-      </MenuList>
-    </Menu>
+    <>
+      {LAYERS.map(({ key, label, desc, warning }) => (
+        <SettingRow key={key} label={label} hint={(
+          <>
+            {desc}
+            {warning && <Text as="span" display="block" color="orange.300">⚠ {warning}</Text>}
+          </>
+        )}>
+          <HStack spacing={2}>
+            {values[key] && !loaded[key] && <Spinner size="xs" color="whiteAlpha.400" />}
+            <SegmentedButtons label={label} options={ON_OFF} selected={values[key] ? "on" : "off"}
+              onToggle={(v) => setters[key](v === "on")} />
+          </HStack>
+        </SettingRow>
+      ))}
+    </>
   );
 }
 
-export function RegionSelect() {
+export function RegionSetting() {
   const region   = useAppSelector(selectRegion);
   const dispatch = useAppDispatch();
 
   return (
-    <Select
-      size="sm"
-      value={region}
-      onChange={(e) => dispatch(setRegion(e.target.value as Region))}
-      w="auto"
-      cursor="pointer"
-    >
-      {REGION_OPTIONS.map(([v, label]) => (
-        <option key={v} value={v}>{label}</option>
-      ))}
-    </Select>
+    <SettingRow label="Server" hint="Game data from the Global or the Korean server. KR is usually ahead.">
+      <SegmentedButtons label="Server" options={REGION_OPTIONS} selected={region}
+        onToggle={(v) => { if (v !== region) dispatch(setRegion(v as Region)); }} />
+    </SettingRow>
   );
 }

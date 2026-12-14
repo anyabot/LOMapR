@@ -14,6 +14,7 @@ const nextConfig = {
   // server-side redirect is redundant anyway.
   skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
+  env: { NEXT_PUBLIC_BUILD_DATE: new Date().toISOString().slice(0, 10) },
   experimental: { agentUpgrade: 'security' },
   // Proxy Unity-viewer bundle paths to the asset domain (the Unity app builds
   // /models/* and /rebuilt/* URLs relative to its own origin, so they must be

@@ -1,17 +1,20 @@
-import { Center, Heading, Text, VStack } from '@altterisk/game-hub/ui';
+import { NotFound as HubNotFound } from '@altterisk/game-hub';
 import { Seo } from '@/components/seo';
+import { nextLink } from '@/lib/hubLink';
+
+const LINKS = [
+  { href: '/units/', label: 'Units' },
+  { href: '/equipment/', label: 'Equipment' },
+  { href: '/enemies/', label: 'Enemies' },
+  { href: '/world/', label: 'World' },
+];
 
 // Stands in for next/error: OpenNext maps its hashed `next` external to the bare `next` entry, which the Worker bundle cannot resolve.
 export default function NotFound() {
   return (
     <>
       <Seo title="Page not found" noindex />
-      <Center py={20}>
-        <VStack spacing={2}>
-          <Heading as="h1" size="xl">404</Heading>
-          <Text color="gray.400">This page could not be found.</Text>
-        </VStack>
-      </Center>
+      <HubNotFound renderLink={nextLink} links={LINKS} />
     </>
   );
 }

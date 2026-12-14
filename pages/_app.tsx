@@ -7,7 +7,7 @@ import { store, RootState } from '@/store'
 import { setStringsRegion, setStringsLayers, setChunkData, setCommunityData, setMtlData, setKrMtlData } from '@/lib/strings'
 import { fetchStringChunk, fetchCommunity, fetchMtl, fetchKrMtl } from '@/lib/fetchData'
 import { markChunkLoaded, setTransitioning, selectTransitioning } from '@/store/stringsSlice'
-import { loadRegion, parseRegion, setRegion, Region } from '@/store/regionSlice'
+import { guessRegion, loadRegion, parseRegion, regionFromCountry, setRegion, Region } from '@/store/regionSlice'
 import { loadTranslationLayers, setMtl, setKrMtl, setCommunity,
          setMtlLoaded, setKrMtlLoaded, setCommunityLoaded,
          selectMtl, selectKrMtl, selectCommunity } from '@/store/translationSlice'
@@ -34,6 +34,7 @@ import { Toaster } from '@altterisk/game-hub/ui'
 import '@altterisk/game-hub/ui-reset.css'
 import '@altterisk/game-hub/ui.css'
 import '@altterisk/game-hub/hub.css'
+import '@altterisk/game-hub/fonts.css'
 import '@altterisk/game-hub/components.css'
 import '@/styles/site.css'
 
@@ -62,6 +63,8 @@ function RegionSync({ pageRegion }: { pageRegion?: Region }) {
     started.current = true;
     const target = forcedRegionFromUrl() ?? pageRegion ?? loadRegion();
     if (target && target !== 'global') dispatch(setRegion(target));
+    // nothing chosen yet: start on the server the visitor's country most likely plays on (Korea → KR), unsaved
+    if (!target) void regionFromCountry().then((guess) => { if (guess) dispatch(guessRegion(guess)); });
   }, [pageRegion, dispatch]);
 
   // A region change does not re-run the active page's mount-time fetch effect, so
