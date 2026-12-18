@@ -539,19 +539,17 @@ export function BuffEffectRow({ buff, topBorder = false, extraCondNode }: { buff
   return (
     <Box borderTopWidth={topBorder ? "1px" : "0"} borderTopColor="whiteAlpha.100">
       {extraCondNode ? <Box px={2} pt={1.5} pb={0}>{extraCondNode}</Box> : null}
-      {/* wrap so the badge row drops below the text instead of crushing it when
-          the row is narrow (e.g. the /misc Effect column) */}
       <Flex px={2} py={1.5} gap={2} align="flex-start" wrap="wrap">
       <Box flex={1} minW="150px">
         {name}
         {descResolved ? <Text fontSize="xs" color="gray.500" mt="2px" lineHeight="short">{filledDesc}</Text> : null}
       </Box>
-      <HStack spacing={1} flexShrink={0} mt="2px">
+      <Flex gap={1} wrap="wrap" mt="2px">
         <Box px="6px" py="1px" borderRadius="3px" bg={as.bg} color={as.fg} fontSize="11px" fontWeight="bold" lineHeight="16px">{as.label}</Box>
         {durStr   ? <HelpBadge label={durStr} help={durHelp} color="gray.300" /> : null}
         {stackStr ? <HelpBadge label={stackStr} help={stackHelp} color="cyan.300" /> : null}
         {noteStr  ? <HelpBadge label={noteStr} help={NOTE_EXPLANATIONS[noteStr]} /> : null}
-      </HStack>
+      </Flex>
       </Flex>
     </Box>
   );

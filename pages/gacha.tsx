@@ -200,7 +200,7 @@ function ResultCard({ entry }: { entry: GachaEntry }) {
       transition="border-color 0.12s"
     >
       <EntryIcon entry={entry} size="64px" />
-      <Text fontSize="2xs" textAlign="center" noOfLines={2} color={GRADE_COLOR[grade]} lineHeight="shorter">
+      <Text fontSize="2xs" textAlign="center" noOfLines={2} color={GRADE_COLOR[grade]} lineHeight="shorter" overflowWrap="anywhere">
         {name}
       </Text>
       {sub && (
@@ -280,7 +280,7 @@ function RatesSection({ entries, label, total }: { entries: GachaEntry[]; label:
                   fallback={<Box w="100%" h="100%" />}
                 />
               </Box>
-              <Text fontSize="2xs" textAlign="center" noOfLines={2} color="whiteAlpha.900" lineHeight="shorter">
+              <Text fontSize="2xs" textAlign="center" noOfLines={2} color="whiteAlpha.900" lineHeight="shorter" overflowWrap="anywhere">
                 {name}
               </Text>
               {charName && charName !== name && (
@@ -477,7 +477,7 @@ export default function GachaPage() {
   return (
     <>
       <Seo title="Gacha Simulator" description={DESCRIPTION} />
-      <Box maxW="1100px" mx="auto" px={4} py={6}>
+      <Box maxW="1100px" mx="auto" py={4}>
         <Heading as="h1" size="lg" mb={1}>Gacha Simulator</Heading>
         <Text fontSize="sm" color="whiteAlpha.600" mb={5}>
           Rates reflect the live {region === 'kr' ? 'KR' : 'Global'} data. Results are for entertainment only.
@@ -492,7 +492,7 @@ export default function GachaPage() {
         )}
 
         {!loading && pools && (
-          <Flex gap={6} direction={{ base: 'column', md: 'row' }} align="flex-start">
+          <Flex gap={6} direction={{ base: 'column', md: 'row' }} align={{ base: 'stretch', md: 'flex-start' }}>
             {/* ── left panel: box selector + pull buttons ── */}
             <VStack
               spacing={4}

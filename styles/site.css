@@ -2,6 +2,9 @@ h1, h2 { font-weight: 700; }
 .ui-divider.ui-divider { border-color: var(--hub-border); opacity: 1; }
 .lo-misc-table { border-collapse: collapse; }
 .lo-misc-table--buffs { table-layout: fixed; }
-@media (min-width: 600px) { .lo-misc-table--buffs { min-width: 980px; } .lo-misc-table--dmg { min-width: 560px; } }
+.lo-misc-td { padding: 6px 8px; vertical-align: top; border-top: 1px solid var(--ui-c-whiteAlpha-100); }
+.lo-misc-td--flush { padding: 0; }
+.lo-misc-td--narrow { width: 70px; }
+@media (min-width: 601px) { .lo-misc-table--buffs { min-width: 980px; } .lo-misc-table--dmg { min-width: 560px; } }
 .lo-misc-wrap-spans span { white-space: normal; }
 .lo-forwarding .lo-not-found { visibility: hidden; }
