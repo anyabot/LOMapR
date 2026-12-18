@@ -93,7 +93,20 @@ export default function Equipment() {
             activeFilters={activeFilters + (searchTerm ? 1 : 0)}
             onClearFilters={() => { setSearchTerm(''); list.clear(FILTER_KEYS); }}
           />
-          <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters}>
+          <FilterPanel open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} activeCount={activeFilters} more={{
+            summary: 'Exchange',
+            active: countActive(exchanges),
+            content: (
+              <FilterRow label="Exchange">
+                {EXCHANGES.map((x) => (
+                  <FilterChip key={x} mode={exchanges[x]} color={chipColor(EXCHANGE_META[x].color)}
+                    onClick={() => list.cycleMode('exchange', x)}>
+                    {EXCHANGE_META[x].label}
+                  </FilterChip>
+                ))}
+              </FilterRow>
+            ),
+          }}>
             <FilterRow label="Type">
               {TYPES.map((ty) => (
                 <FilterChip key={ty} mode={types[ty]} onClick={() => list.cycleMode('type', ty)}>{ty}</FilterChip>
@@ -103,14 +116,6 @@ export default function Equipment() {
               {GRADES.map((g) => (
                 <FilterChip key={g} mode={grades[g]} color={rankColor(g)} onClick={() => list.cycleMode('grade', String(g))}>
                   {rankTag(g)}
-                </FilterChip>
-              ))}
-            </FilterRow>
-            <FilterRow label="Exchange">
-              {EXCHANGES.map((x) => (
-                <FilterChip key={x} mode={exchanges[x]} color={chipColor(EXCHANGE_META[x].color)}
-                  onClick={() => list.cycleMode('exchange', x)}>
-                  {EXCHANGE_META[x].label}
                 </FilterChip>
               ))}
             </FilterRow>

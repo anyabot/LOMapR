@@ -64,6 +64,7 @@ test.describe('site navigation', () => {
   test('unknown path renders the 404 page', async ({ page }) => {
     const response = await page.goto('/no-such-page');
     expect(response?.status()).toBe(404);
-    await expect(page.getByText('404').first()).toBeVisible();
+    await expect(page.getByText('Page not found', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Units', exact: true }).last()).toHaveAttribute('href', '/units/');
   });
 });

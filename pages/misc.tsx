@@ -71,10 +71,7 @@ const thProps = {
   textTransform: 'uppercase' as const, letterSpacing: 'wide', textAlign: 'left' as const,
   borderBottomWidth: '1px', borderColor: 'surface.border',
 };
-const tdProps = {
-  as: 'td' as const, px: 2, py: 1.5, verticalAlign: 'top' as const,
-  borderTopWidth: '1px', borderColor: 'whiteAlpha.100',
-};
+const tdProps = { as: 'td' as const, className: 'lo-misc-td' };
 
 // ── 1. reverse buff lookup ────────────────────────────────────────────────────
 
@@ -274,7 +271,7 @@ function BuffLookup({ unitById }: { unitById: Record<string, UnitData> }) {
           options={[{ value: 'unit', label: 'A-Z' }, { value: 'value', label: 'By value' }]}
           selected={sortBy}
           onToggle={(v) => setSortBy(v as 'unit' | 'value')} />
-        <InputGroup size="sm" maxW="260px" ml="auto">
+        <InputGroup size="sm" w={{ base: '100%', md: 'auto' }} maxW={{ base: 'none', md: '260px' }} ml={{ base: 0, md: 'auto' }}>
           <Input placeholder={activeGroup ? 'Filter units' : 'Filter effects'} value={search}
             borderColor="surface.border" onChange={(e) => setSearch(e.target.value)} />
           <InputRightElement>
@@ -323,13 +320,13 @@ function BuffLookup({ unitById }: { unitById: Record<string, UnitData> }) {
                   <Box as="tr" key={`${e.unit}-${e.skill}-${i}`}>
                     <Box {...tdProps} data-label="Unit"><UnitCell unit={unitById[e.unit]} /></Box>
                     <Box {...tdProps} data-label="Skill"><SkillCell e={e} /></Box>
-                    <Box {...tdProps} p={0} data-label="Effect"><BuffEffectRow buff={buffWithLevelRange(e.buff)} /></Box>
+                    <Box {...tdProps} className="lo-misc-td lo-misc-td--flush" data-label="Effect"><BuffEffectRow buff={buffWithLevelRange(e.buff)} /></Box>
                     <Box {...tdProps} data-label="AoE">
                       {e.area ? <SkillArea area={e.area} center={e.center ?? 5} size={9} />
                         : <Text fontSize="xs" color="gray.600">—</Text>}
                     </Box>
                     {/* condition pills are nowrap in the skill-detail buff list; let them wrap here */}
-                    <Box {...tdProps} data-label="Conditions" className="lo-misc-wrap-spans">
+                    <Box {...tdProps} data-label="Conditions" className="lo-misc-td lo-misc-wrap-spans">
                       <BuffCondTags rep={e.buff} />
                     </Box>
                   </Box>
@@ -381,7 +378,7 @@ function AoeList({ unitById }: { unitById: Record<string, UnitData> }) {
         <Badge colorScheme="accent" borderRadius="full" px={2}>
           {groups.reduce((n, g) => n + g.entries.length, 0)} skills · {groups.length} shapes
         </Badge>
-        <InputGroup size="sm" maxW="260px" ml="auto">
+        <InputGroup size="sm" w={{ base: '100%', md: 'auto' }} maxW={{ base: 'none', md: '260px' }} ml={{ base: 0, md: 'auto' }}>
           <Input placeholder="Filter units" value={search} borderColor="surface.border"
             onChange={(e) => setSearch(e.target.value)} />
           <InputRightElement>
@@ -408,8 +405,8 @@ function AoeList({ unitById }: { unitById: Record<string, UnitData> }) {
                     <Box as="tr" key={`${e.unit}-${e.skill}-${i}`}>
                       <Box {...tdProps} data-label="Unit"><UnitCell unit={unitById[e.unit]} /></Box>
                       <Box {...tdProps} data-label="Skill"><SkillCell e={e} /></Box>
-                      <Box {...tdProps} w="70px" data-label="AP"><Text fontSize="sm" color="gray.300">{e.ap || '—'}</Text></Box>
-                      <Box {...tdProps} w="70px" data-label="Range"><Text fontSize="sm" color="gray.300">{e.range || '—'}</Text></Box>
+                      <Box {...tdProps} className="lo-misc-td lo-misc-td--narrow" data-label="AP"><Text fontSize="sm" color="gray.300">{e.ap || '—'}</Text></Box>
+                      <Box {...tdProps} className="lo-misc-td lo-misc-td--narrow" data-label="Range"><Text fontSize="sm" color="gray.300">{e.range || '—'}</Text></Box>
                     </Box>
                   ))}
                 </Box>
@@ -457,7 +454,7 @@ function DamageList({ unitById }: { unitById: Record<string, UnitData> }) {
           }))}
           selected={dmg}
           onToggle={setDmg} />
-        <InputGroup size="sm" maxW="260px" ml="auto">
+        <InputGroup size="sm" w={{ base: '100%', md: 'auto' }} maxW={{ base: 'none', md: '260px' }} ml={{ base: 0, md: 'auto' }}>
           <Input placeholder="Filter units" value={search} borderColor="surface.border"
             onChange={(e) => setSearch(e.target.value)} />
           <InputRightElement>

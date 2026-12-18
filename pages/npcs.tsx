@@ -60,7 +60,7 @@ export default function NpcsPage() {
   return (
     <>
       <Seo title="NPC Viewer" description={DESCRIPTION} />
-      <VStack align="stretch" spacing={5}>
+      <VStack align="stretch" spacing={5} py={4}>
         <Box>
           <Heading as="h1" size="lg">NPC Viewer</Heading>
           <Text color="gray.400" mt={1}>

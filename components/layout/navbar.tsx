@@ -2,7 +2,7 @@ import NextLink from '@/components/link';
 import { useRouter } from 'next/router';
 import { NavMenu, routerLinks, type HubMenuGroup, type NavIconName } from '@altterisk/game-hub';
 import NavLink from './navlink';
-import { RegionSelect, TranslationMenu } from './navcontent';
+import { useUnseenReleases } from '@/lib/changelog';
 
 export const nextLink = routerLinks(NextLink);
 
@@ -34,7 +34,7 @@ const NAV_GROUPS: readonly { title: string; links: readonly NavEntry[] }[] = [
   },
   {
     title: "Site",
-    links: [["/changelog", "Changelog", "changelog"]],
+    links: [["/changelog", "What's new", "changelog"]],
   },
 ];
 
@@ -42,36 +42,33 @@ const HOME: NavEntry = ["/", "Home", "home"];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
-const menuItems = (links: readonly NavEntry[], pathname: string) =>
-  links.map(([href, label, icon]) => ({ href, label, icon, active: isActive(pathname, href) }));
+const menuItems = (links: readonly NavEntry[], pathname: string, unseen = 0) =>
+  links.map(([href, label, icon]) => ({
+    href, label, icon, active: isActive(pathname, href),
+    ...(href === '/changelog' && unseen > 0
+      ? { badge: unseen, badgeLabel: unseen === 1 ? '1 unseen update' : `${unseen} unseen updates` }
+      : {}),
+  }));
 
 export function NavItems() {
   const { pathname } = useRouter();
+  const unseen = useUnseenReleases();
   return (
     <>
       <NavLink to={HOME[0]}>{HOME[1]}</NavLink>
       {NAV_GROUPS.map((g) => (
-        <NavMenu key={g.title} label={g.title} renderLink={nextLink} items={menuItems(g.links, pathname)} />
+        <NavMenu key={g.title} label={g.title} renderLink={nextLink} items={menuItems(g.links, pathname, unseen)} />
       ))}
     </>
   );
 }
 
-export function navMenu(pathname: string): HubMenuGroup[] {
+export function navMenu(pathname: string, unseen = 0): HubMenuGroup[] {
   return [
     { items: menuItems([HOME], pathname) },
-    ...NAV_GROUPS.map((g) => ({ title: g.title, items: menuItems(g.links, pathname) })),
+    ...NAV_GROUPS.map((g) => ({ title: g.title, items: menuItems(g.links, pathname, unseen) })),
   ];
 }
 
 export const navPages = (): [href: string, label: string][] =>
   [HOME, ...NAV_GROUPS.flatMap((g) => g.links)].map(([href, label]) => [href, label]);
-
-export function NavActions() {
-  return (
-    <>
-      <RegionSelect />
-      <TranslationMenu />
-    </>
-  );
-}
