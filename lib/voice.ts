@@ -166,11 +166,11 @@ export function playClip(entry: VoiceEntry, dub: Dub, clip: string): Promise<boo
 
 // ── touch: Common.GetLobbyScriptInfo / GetLobbyScriptSpInfo in the client ──
 // Affection < 40, 40–69, 70–99, 100+ pick tiers 1–4; special touch uses set 1 below 100 and set 2 from 100.
-export const AFFECTION_TIERS: { value: string; label: string }[] = [
-  { value: '1', label: '<40' },
-  { value: '2', label: '40–69' },
-  { value: '3', label: '70–99' },
-  { value: '4', label: '100+' },
+export const AFFECTION_TIERS: { value: string; label: string; title: string }[] = [
+  { value: '1', label: '<40', title: 'Affection below 40' },
+  { value: '2', label: '40–69', title: 'Affection 40–69' },
+  { value: '3', label: '70–99', title: 'Affection 70–99' },
+  { value: '4', label: '100+', title: 'Affection 100 or more' },
 ];
 export const OATH_TIER = 'oath';
 // The client ignores taps until InvokeVoice clears its talk flag 1 s after a line starts.
