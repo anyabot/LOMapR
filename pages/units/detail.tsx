@@ -950,7 +950,7 @@ function SkinTab({ unit, voice }: { unit: FullUnitData; voice: UnitVoice | null 
   const dub = dubFor(entry, preferredDub);
   const voiced = (e: typeof entry) => !!(e?.tiers?.some((l) => l.length) || e?.special?.some((l) => l.length));
   const touchVoiced = !!dub && voiced(entry);
-  const tierOptions = [...AFFECTION_TIERS, ...(voiced(oathEntry) ? [{ value: OATH_TIER, label: 'Oath' }] : [])];
+  const tierOptions = [...AFFECTION_TIERS, ...(voiced(oathEntry) ? [{ value: OATH_TIER, label: 'Oath', title: 'Oath (marriage) lines' }] : [])];
   const [voiceOn, setVoiceOn] = useState(true);
   const [married, setMarried] = useState(false);
   const lastTouchRef = useRef(0);
