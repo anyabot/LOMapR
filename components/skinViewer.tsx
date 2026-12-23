@@ -4,13 +4,16 @@ import { Box, Center, Spinner, Text } from '@altterisk/game-hub/ui';
 import { readText, revokeArchiveUrls } from '@altterisk/game-hub/archive';
 import { saveBlob } from '@altterisk/game-hub/persist';
 import {
-  attachPanZoom, createPixiApp, downloadCanvas, loadSpineAtlas, loadTexture, readSkeletonJson, saveStagePng,
+  attachPanZoom, createPixiApp, loadSpineAtlas, loadTexture, readSkeletonJson, renderStageCanvas, tightCrop,
   type PixiAppHandle,
 } from '@altterisk/game-hub/spine';
+import { ANIM_EXT, ANIM_FPS, ANIM_MAX_DIM, RECORD_MAX_DIM, encodeAnimation, steppedClock, type AnimFormat, type CaptureProgress } from '@altterisk/game-hub/capture';
 import { ControlRow, ControlSection, LayerPanel, SegmentedControl, ToggleRow, ViewerShell } from '@altterisk/game-hub/viewer';
 import { loadSkinArchive } from '../lib/skinArchive';
+import { takeViewerShare } from '../lib/viewerShare';
 import {
-  CaptureSection, FaceRow, IncludedSection, PlaybackSection, VariantRow, useCanvasRecorder, useViewerSpeed,
+  AspectHost, AspectRow, CaptureSection, FaceRow, IncludedSection, PlaybackSection, VariantRow,
+  applySharedSettings, renderView, useShareLink, useViewerAspect, useViewerCapture, useViewerSpeed, type RenderStill,
 } from './skinViewer/chrome';
 import type { SpriteInfo, SkinNode, FixedFace, Layout } from './skinViewer/types';
 import type { FixedTouchZone } from '../interfaces/voice';
@@ -23,9 +26,9 @@ const UNITY_VIEWER_BASE = (
     : '/unity-viewer/'
 ).replace(/\/$/, '');
 
-function UnityViewer({ skin, height, parts, hasRplus, hasKr, hasBg, hasDam, showDam, onToggleDam }: {
+function UnityViewer({ skin, height, parts, hasRplus, hasKr, hasBg, hasDam, showDam, onToggleDam, shareKey }: {
   skin: string; height: string | number; parts: string[]; hasRplus?: boolean; hasKr?: boolean; hasBg?: boolean;
-  hasDam?: boolean; showDam?: boolean; onToggleDam?: () => void;
+  hasDam?: boolean; showDam?: boolean; onToggleDam?: () => void; shareKey?: string;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [faceList, setFaceList] = useState<string[]>([]);
@@ -58,7 +61,14 @@ function UnityViewer({ skin, height, parts, hasRplus, hasKr, hasBg, hasDam, show
           setFace(''); // default: no face applied (its own option)
           break;
         case 'part': setHasParts(!!e.data.data); break;
-        case 'variants': setAvailableVariants(e.data.data ?? []); break;
+        case 'variants': {
+          const list: string[] = e.data.data ?? [];
+          setAvailableVariants(list);
+          const share = takeViewerShare(shareKey);
+          applySharedSettings(share);
+          if (share?.version && list.includes(share.version)) setVariant(share.version);
+          break;
+        }
         case 'screenshot': {
           setSaving(false);
           const b64 = e.data.data as string;
@@ -70,7 +80,8 @@ function UnityViewer({ skin, height, parts, hasRplus, hasKr, hasBg, hasDam, show
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [skin]);
+  }, [skin, shareKey]);
+  const shareLink = useShareLink(() => ({ version: variant }));
 
   // A remount starts a fresh instance; `playing` is deliberately not reset here.
   useEffect(() => {
@@ -118,7 +129,8 @@ function UnityViewer({ skin, height, parts, hasRplus, hasKr, hasBg, hasDam, show
       panel={<>
         <PlaybackSection playing={playing} onTogglePlay={() => setPlaying((v) => !v)}
           onRestart={() => setResetKey((k) => k + 1)} />
-        <CaptureSection onSave={handleSave} saving={saving} theater={theater} onTheater={setTheater} />
+        <CaptureSection onSave={handleSave} saving={saving} theater={theater} onTheater={setTheater}
+          onShare={shareKey ? shareLink.share : undefined} shareStatus={shareLink.status} />
         <ControlSection title="Appearance">
           {faceList.length > 0 && (
             <FaceRow value={face} onChange={setFace}
@@ -154,8 +166,16 @@ type SkinViewerProps = {
   unavailable?: string; viewerKind?: string; hasRplus?: boolean; hasBg?: boolean;
   hasKr?: boolean; viewRegion?: 'global' | 'kr'; onToggleRegion?: () => void;
   onTouch?: (zone: string) => void; touchZones?: FixedTouchZone[];
-  extraPanel?: ReactNode; stageOverlay?: ReactNode;
+  extraPanel?: ReactNode; stageOverlay?: ReactNode; shareKey?: string;
 };
+
+// Renderer resolution that reproduces the art's own pixels, capped by the record size.
+function recordScale(host: HTMLDivElement | null, native: number): number {
+  if (!host) return 1;
+  const longEdge = Math.max(host.clientWidth, host.clientHeight);
+  const scale = Math.min(native, longEdge > 0 ? RECORD_MAX_DIM / longEdge : 1);
+  return Number.isFinite(scale) ? Math.max(1, scale) : 1;
+}
 
 // getLocalBounds counts hidden children, which would shrink the model.
 function visibleBounds(container: any) {
@@ -179,11 +199,12 @@ function visibleBounds(container: any) {
 }
 
 function SkinnedPixiViewer(props: SkinViewerProps) {
-  const { skin, height = '70vh', parts = [], hasDam, showDam, onToggleDam, extraPanel, stageOverlay } = props;
+  const { skin, height = '70vh', parts = [], hasDam, showDam, onToggleDam, extraPanel, stageOverlay, shareKey } = props;
   const onTouchRef = useRef(props.onTouch);
   onTouchRef.current = props.onTouch;
   const hostRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<any>(null);
+  const pixiRef = useRef<any>(null);
   const viewRef = useRef<import('./skinViewer/skinnedPixi').SkinnedView | null>(null);
   const [doc, setDoc] = useState<import('./skinViewer/skinnedRig').SkinnedDoc | null>(null);
   const [baseDoc, setBaseDoc] = useState<import('./skinViewer/skinnedRig').SkinnedDoc | null>(null);
@@ -196,11 +217,24 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
   const [toggles, setToggles] = useState<Record<string, boolean>>({});
   const [theater, setTheater] = useState(false);
   const [speed, setSpeed] = useViewerSpeed();
+  const [aspect, setAspect] = useViewerAspect();
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const speedRef = useRef(speed);
   speedRef.current = speed;
-  const recorder = useCanvasRecorder(() => appRef.current?.canvas, skin);
+  const nativeScale = () => {
+    const view = viewRef.current;
+    const fit = view?.container.scale.x ?? 0;
+    return fit > 0 ? (view!.texelDensity() || 2) / fit : 1;
+  };
+  const capture = useViewerCapture({
+    app: () => appRef.current,
+    resolution: () => recordScale(hostRef.current, nativeScale()),
+    fileStem: () => skin,
+  });
+  const captureRef = useRef(capture);
+  captureRef.current = capture;
+  const shareLink = useShareLink(() => ({ version: variant, speed, aspect }));
   const archiveSuffix = baseDoc?.variants?.[variant]?.archive ?? '';
   const archiveSkin = `${skin}${archiveSuffix}`;
   const fullVariant = archiveSuffix !== '';
@@ -235,6 +269,7 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
       if (!pixi) return;
       const app = pixi.app;
       appRef.current = app;
+      pixiRef.current = PIXI;
 
       const view = module.mountSkinnedRig(manifest, textures, 1, (zone) => onTouchRef.current?.(zone));
       viewRef.current = view;
@@ -243,7 +278,16 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
         [toggle.key, toggle.default]));
       setToggles(initialToggles);
       setDoc(manifest);
-      if (archiveSkin === skin) setBaseDoc(manifest);
+      if (archiveSkin === skin) {
+        setBaseDoc(manifest);
+        const share = takeViewerShare(shareKey);
+        applySharedSettings(share);
+        if (share?.version && manifest.variants?.[share.version]) {
+          variantRef.current = share.version;
+          fullVariantRef.current = !!manifest.variants[share.version].archive;
+          setVariant(share.version);
+        }
+      }
       view.setVariant(fullVariantRef.current ? 'base' : variantRef.current);
 
       const fit = () => {
@@ -272,6 +316,7 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
     });
     return () => {
       destroyed = true;
+      captureRef.current.cancel();
       detachPanZoom();
       viewRef.current?.destroy();
       viewRef.current = null;
@@ -279,7 +324,7 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
       pixi?.dispose();
       revokeArchiveUrls(archiveSkin);
     };
-  }, [skin, resetKey, archiveSkin]);
+  }, [skin, resetKey, archiveSkin, shareKey]);
 
   useEffect(() => { viewRef.current?.setZones(zones); }, [zones]);
   useEffect(() => { viewRef.current?.setVariant(fullVariant ? 'base' : variant); }, [variant, fullVariant]);
@@ -291,30 +336,36 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
   if (loadState === 'fallback') {
     return <UnityViewer skin={skin} height={height} parts={parts}
       hasRplus={props.hasRplus} hasKr={props.hasKr} hasBg={props.hasBg}
-      hasDam={hasDam} showDam={showDam} onToggleDam={onToggleDam} />;
+      hasDam={hasDam} showDam={showDam} onToggleDam={onToggleDam} shareKey={shareKey} />;
   }
 
   const variants = ['base', ...Object.keys(baseDoc?.variants ?? doc?.variants ?? {})];
   const hasPartsToggle = (doc?.toggles ?? []).some((toggle) => toggle.key === 'parts');
   const hasBgToggle = (doc?.toggles ?? []).some((toggle) => toggle.key === 'bg');
-  const handleSave = () => {
+  const renderStill: RenderStill = (crop) => {
     const app = appRef.current, view = viewRef.current;
-    if (!app || !view) return;
+    if (!app || !view) return null;
     view.setZones(false);
-    // extract renders the container in local (world-unit) space, ignoring its fit scale.
-    const bounds = visibleBounds(view.container);
-    const span = bounds ? Math.max(bounds.width, bounds.height) : 0;
-    const density = view.texelDensity() || 2;
-    const resolution = span > 0 ? Math.min(density, 8192 / span) : density;
-    const canvas = app.renderer.extract.canvas({ target: view.container, resolution }) as HTMLCanvasElement;
-    view.setZones(zones);
-    void downloadCanvas(canvas, `${skin}.png`);
+    try {
+      if (crop === 'view') {
+        const canvas = renderView(app, pixiRef.current, recordScale(hostRef.current, nativeScale()));
+        return canvas && { canvas, name: `${skin}_view` };
+      }
+      // extract renders the container in local (world-unit) space, ignoring its fit scale.
+      const bounds = visibleBounds(view.container);
+      const span = bounds ? Math.max(bounds.width, bounds.height) : 0;
+      const density = view.texelDensity() || 2;
+      const resolution = span > 0 ? Math.min(density, 8192 / span) : density;
+      return { canvas: app.renderer.extract.canvas({ target: view.container, resolution }) as HTMLCanvasElement, name: skin };
+    } finally {
+      view.setZones(zones);
+    }
   };
 
   return (
     <ViewerShell height={height} theater={theater} onTheaterChange={setTheater}
       stage={<>
-        <Box ref={hostRef} position="absolute" inset={0} opacity={loadState === 'ready' ? 1 : 0} />
+        <AspectHost hostRef={hostRef} aspect={aspect} visible={loadState === 'ready'} />
         {loadState !== 'ready' && (
           <Center position="absolute" inset={0} color="gray.500" pointerEvents="none"
             flexDirection="column" gap={2}>
@@ -328,7 +379,9 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
         <PlaybackSection playing={playing} onTogglePlay={() => setPlaying((value) => !value)}
           onRestart={() => { setVariant('base'); setResetKey((value) => value + 1); }}
           speed={speed} onSpeed={setSpeed} />
-        <CaptureSection onSave={handleSave} recorder={recorder} theater={theater} onTheater={setTheater} />
+        <CaptureSection capture={capture} ready={loadState === 'ready'} render={renderStill}
+          onShare={shareKey ? shareLink.share : undefined} shareStatus={shareLink.status}
+          theater={theater} onTheater={setTheater} />
         <ControlSection title="Appearance">
           {doc && doc.faces && doc.faces.length > 0 && (
             <FaceRow value={face} onChange={setFace}
@@ -349,6 +402,7 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
           {hasDam && onToggleDam && <ToggleRow label="Damaged" value={!!showDam} onChange={() => onToggleDam()} />}
         </ControlSection>
         <ControlSection title="Display">
+          <AspectRow value={aspect} onChange={setAspect} />
           {(doc?.colliders?.length ?? 0) > 0 && <ToggleRow label="Touch zones" value={zones} onChange={setZones} />}
         </ControlSection>
         {extraPanel}
@@ -365,7 +419,7 @@ export default function SkinViewer(props: SkinViewerProps) {
   return <PixiSkinViewer {...props} />;
 }
 
-function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, showDam = false, onToggleDam, unavailable, viewerKind, hasRplus, hasBg, hasKr, viewRegion, onToggleRegion, onTouch, touchZones, extraPanel, stageOverlay }: SkinViewerProps) {
+function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, showDam = false, onToggleDam, unavailable, viewerKind, hasRplus, hasBg, hasKr, viewRegion, onToggleRegion, onTouch, touchZones, extraPanel, stageOverlay, shareKey }: SkinViewerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<any>(null);
   const rootRef = useRef<any>(null);
@@ -400,9 +454,9 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
   const filesRef = useRef<Map<string, Blob> | null>(null);
   const [theater, setTheater] = useState(false);
   const [speed, setSpeed] = useViewerSpeed();
+  const [aspect, setAspect] = useViewerAspect();
   const speedRef = useRef(speed);
   speedRef.current = speed;
-  const recorder = useCanvasRecorder(() => appRef.current?.canvas, skin);
 
   useEffect(() => {
     if (unavailable && !showDam) return; // unsupported variant — don't fetch
@@ -425,7 +479,13 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
         if (cancelled) return;
         setLayout(l);
         setLoadState('ready');
-        setVariant('base');
+        const share = takeViewerShare(shareKey);
+        applySharedSettings(share);
+        const shared = share?.version as 'kr' | 'sfw' | 'rplus' | undefined;
+        const sharedOk = !!shared && (l.kind === 'spine'
+          ? shared === 'sfw' && !!l.sfw
+          : ['kr', 'sfw', 'rplus'].includes(shared) && layoutHasVariant(l, shared));
+        setVariant(sharedOk ? shared! : 'base');
         setToggles(Object.fromEntries((l.toggles ?? []).map((t) => [t.key, t.default])));
         setSpineSlots([]); setHiddenSlots([]); setShowLayers(false);
         setFixedFace(''); // fixed faces default to none
@@ -1352,21 +1412,71 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
     }
   }, [layout, toggles, variant]);
 
-  // Save at full skeleton-native resolution (tight-crop, transparent BG).
-  const handleSave = () => {
-    const app = appRef.current, root = rootRef.current, PIXI = pixiRef.current;
-    if (!app || !root || !PIXI) return;
-    const overlay = zoneOverlayRef.current;
-    const overlayWasVisible = overlay?.visible ?? false;
-    if (overlay) overlay.visible = false;
-    const pixelScale = layout?.kind === 'spine' ? spinePixelScaleRef.current() : 1 / u2pxRef.current;
-    try {
-      // The stage is rendered synchronously inside the call, so the overlay can be restored right after.
-      void saveStagePng({ PIXI, app, root, pixelScale, oversize: 'refuse', fileName: `${skin}.png` });
-    } finally {
-      if (overlay) overlay.visible = overlayWasVisible;
-    }
+  const sourcePixelScale = () => (layout?.kind === 'spine' ? spinePixelScaleRef.current() : 1 / u2pxRef.current);
+  const nativeScale = () => {
+    const fit = rootRef.current?.scale.x ?? 0;
+    return fit > 0 ? 1 / sourcePixelScale() / fit : 1;
   };
+  const withoutZones = <T,>(fn: () => T): T => {
+    const overlay = zoneOverlayRef.current;
+    const shown = overlay?.visible ?? false;
+    if (overlay) overlay.visible = false;
+    try { return fn(); } finally { if (overlay) overlay.visible = shown; }
+  };
+
+  // Whole figure at skeleton-native resolution, tight-cropped on a transparent background.
+  const renderStill: RenderStill = (crop) => withoutZones(() => {
+    const app = appRef.current, root = rootRef.current, PIXI = pixiRef.current;
+    if (!app || !root || !PIXI) return null;
+    if (crop === 'view') {
+      const canvas = renderView(app, PIXI, recordScale(hostRef.current, nativeScale()));
+      return canvas && { canvas, name: `${skin}_view` };
+    }
+    const full = renderStageCanvas({ PIXI, app, root, pixelScale: sourcePixelScale(), oversize: 'refuse' });
+    const canvas = full && tightCrop(full);
+    return canvas && { canvas, name: skin };
+  });
+
+  // Steps every ticker on a fixed clock for one cycle of the body track.
+  const exportLoop = async (format: AnimFormat, progress: CaptureProgress) => {
+    const app = appRef.current, PIXI = pixiRef.current, spine = spineRef.current;
+    if (!app || !PIXI || !spine) return;
+    const fps = ANIM_FPS[format];
+    const active = spineSfwRef.current?.visible ? spineSfwRef.current : spine;
+    const entry = active.state.getCurrent(0);
+    const duration = entry?.animation?.duration ?? 0;
+    const count = Math.max(1, Math.round(duration / Math.max(speedRef.current, 0.01) * fps));
+    const longEdge = Math.max(app.screen.width, app.screen.height, 1);
+    const scale = Math.min(recordScale(hostRef.current, nativeScale()), ANIM_MAX_DIM[format] / longEdge);
+    const width = Math.max(1, Math.round(app.screen.width * scale));
+    const height = Math.max(1, Math.round(app.screen.height * scale));
+    const clock = steppedClock([PIXI.Ticker.shared, app.ticker]);
+    let blob: Blob | null = null;
+    try {
+      blob = await encodeAnimation({
+        format, count, width, height, progress,
+        cancelled: () => appRef.current !== app,
+        frame: (i) => {
+          if (i > 0) clock.advance(1000 / fps);
+          return withoutZones(() => renderView(app, PIXI, scale))!;
+        },
+      });
+    } finally {
+      await clock.finish();
+    }
+    if (blob) saveBlob(blob, `${skin}${entry?.animation?.name ? `_${entry.animation.name}` : ''}.${ANIM_EXT[format]}`);
+  };
+
+  const capture = useViewerCapture({
+    app: () => appRef.current,
+    resolution: () => recordScale(hostRef.current, nativeScale()),
+    fileStem: () => skin,
+    loop: layout?.kind === 'spine' && playing ? exportLoop : undefined,
+  });
+  const captureRef = useRef(capture);
+  captureRef.current = capture;
+  useEffect(() => () => captureRef.current.cancel(), [skin, resetKey]);
+  const shareLink = useShareLink(() => ({ version: variant, speed, aspect }));
 
   const isSpine = layout?.kind === 'spine';
   const isFixed = layout?.kind === 'fixed';
@@ -1405,7 +1515,7 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
       {error && <Text color="red.400" fontSize="sm" mb={1}>{error}</Text>}
       <ViewerShell height={height} theater={theater} onTheaterChange={setTheater}
         stage={<>
-          <Box ref={hostRef} position="absolute" inset={0} opacity={loadState === 'ready' ? 1 : 0} />
+          <AspectHost hostRef={hostRef} aspect={aspect} visible={loadState === 'ready'} />
           {loadState !== 'ready' && !error && (
             <Center position="absolute" inset={0} color="gray.500" pointerEvents="none" flexDirection="column" gap={2}>
               <Spinner />
@@ -1425,7 +1535,9 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
             <PlaybackSection playing={playing} onTogglePlay={() => setPlaying((v) => !v)}
               onRestart={() => setResetKey((k) => k + 1)} speed={speed} onSpeed={setSpeed} />
           )}
-          <CaptureSection onSave={handleSave} recorder={recorder} theater={theater} onTheater={setTheater} />
+          <CaptureSection capture={capture} ready={loadState === 'ready' && !!layout} render={renderStill}
+            onShare={shareKey ? shareLink.share : undefined} shareStatus={shareLink.status}
+            theater={theater} onTheater={setTheater} />
           <ControlSection title="Appearance">
             {faceOptions.length > 0 && (
               <FaceRow value={isSpine ? spineFace : fixedFace} options={faceOptions}
@@ -1457,6 +1569,7 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
             )}
           </ControlSection>
           <ControlSection title="Display">
+            <AspectRow value={aspect} onChange={setAspect} />
             {hasZones && <ToggleRow label="Touch zones" value={showZones} onChange={setShowZones} />}
             {isSpine && spineSlots.length > 0 && <ToggleRow label="Layers" value={showLayers} onChange={setShowLayers} />}
           </ControlSection>

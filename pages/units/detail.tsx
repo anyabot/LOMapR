@@ -34,6 +34,7 @@ import { useTranslationVersion } from '@/lib/translationVersion';
 import RewardList from '@/components/rewardList';
 import SkillTab from '@/components/enemyTab/skillTab';
 import SkinViewer from '@/components/skinViewer';
+import { KrDiffBadge } from '@/components/krDiffBadge';
 import VoiceTab from '@/components/voiceTab';
 import CopyLink from '@/components/copyLink';
 import StatHeading from '@/components/statHeading';
@@ -932,13 +933,30 @@ function skinFaceIcon(faceKey: string): string {
 
 
 // ── Skin tab: pick a skin, render it through the shared viewer ──────────────
+const BASE_SKIN = 'default';
+
 function SkinTab({ unit, voice }: { unit: FullUnitData; voice: UnitVoice | null }) {
   useTranslationVersion();
   const region = useAppSelector(selectRegion);
   const skins = unit.skins || [];
-  const [idx, setIdx] = useState(0);
-  const [showDam, setShowDam] = useState(false);
-  useEffect(() => { setShowDam(false); }, [idx]);
+  const router = useRouter();
+  const [idx, setIdx] = useState(() => {
+    const wanted = router.query.skin;
+    const found = skins.findIndex((s) => (s.key || BASE_SKIN) === wanted);
+    return found < 0 ? 0 : found;
+  });
+  const [showDam, setShowDamState] = useState(() => router.query.dam === '1' && !!skins[idx]?.modelDam);
+  const setShowDam = (on: boolean) => {
+    setShowDamState(on);
+    nextRouterAdapter(router).set({ dam: on ? '1' : null, version: null });
+  };
+  const selectSkin = (i: number) => {
+    setIdx(i);
+    setShowDamState(false);
+    nextRouterAdapter(router).set({
+      skin: skins[i]?.key || BASE_SKIN, dam: null, version: null, speed: null, aspect: null,
+    });
+  };
   const skin = skins[idx];
 
   const preferredDub = usePreferredDub();
@@ -1000,7 +1018,8 @@ function SkinTab({ unit, voice }: { unit: FullUnitData; voice: UnitVoice | null 
               <Box
                 key={s.key || 'base'}
                 as="button"
-                onClick={() => setIdx(i)}
+                onClick={() => selectSkin(i)}
+                position="relative"
                 borderWidth={2}
                 borderColor={selected ? 'accent.400' : 'gray.600'}
                 borderRadius="md"
@@ -1013,6 +1032,7 @@ function SkinTab({ unit, voice }: { unit: FullUnitData; voice: UnitVoice | null 
                 _hover={{ borderColor: 'accent.300' }}
                 transition="border-color 0.15s"
               >
+                {s.krDiff && <KrDiffBadge />}
                 {iconSrc && (
                   <Image
                     src={iconSrc}
@@ -1094,8 +1114,9 @@ function SkinTab({ unit, voice }: { unit: FullUnitData; voice: UnitVoice | null 
             parts={skin.parts}
             hasDam={hasDam}
             showDam={showDam}
-            onToggleDam={() => setShowDam((v) => !v)}
+            onToggleDam={() => setShowDam(!showDam)}
             viewerKind={effectiveViewerKind}
+            shareKey={skin.key || BASE_SKIN}
             hasRplus={(skin as any).hasRplus}
             hasBg={(skin as any).bgUse}
             onTouch={touchVoiced ? onTouch : undefined}
