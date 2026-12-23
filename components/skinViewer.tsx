@@ -17,7 +17,7 @@ import {
 } from './skinViewer/chrome';
 import type { SpriteInfo, SkinNode, FixedFace, Layout } from './skinViewer/types';
 import type { FixedTouchZone } from '../interfaces/voice';
-import { baseSkinKey, layoutHasVariant, zAngle, meshSourcePixelScale } from './skinViewer/types';
+import { baseSkinKey, layoutHasVariant, layoutUsesRplusArt, zAngle, meshSourcePixelScale } from './skinViewer/types';
 
 // Used when a skinned Pixi archive has not been published yet.
 const UNITY_VIEWER_BASE = (
@@ -175,6 +175,13 @@ function recordScale(host: HTMLDivElement | null, native: number): number {
   const longEdge = Math.max(host.clientWidth, host.clientHeight);
   const scale = Math.min(native, longEdge > 0 ? RECORD_MAX_DIM / longEdge : 1);
   return Number.isFinite(scale) ? Math.max(1, scale) : 1;
+}
+
+function rplusNote(parts: string[], offered: boolean, shownByDefault: boolean, hasDam: boolean, showDam: boolean) {
+  if (!parts.includes('RPLUS') || offered) return null;
+  const text = shownByDefault ? 'This art is the R+ version.'
+    : hasDam ? `R+ art is on the ${showDam ? 'undamaged' : 'damaged'} version.` : null;
+  return text && <Text fontSize="xs" color="gray.400">{text}</Text>;
 }
 
 // getLocalBounds counts hidden children, which would shrink the model.
@@ -400,6 +407,7 @@ function SkinnedPixiViewer(props: SkinViewerProps) {
               onChange={(on) => setToggles((value) => ({ ...value, bg: on }))} />
           )}
           {hasDam && onToggleDam && <ToggleRow label="Damaged" value={!!showDam} onChange={() => onToggleDam()} />}
+          {doc && rplusNote(parts, variants.includes('rplus'), false, !!hasDam && !!onToggleDam, !!showDam)}
         </ControlSection>
         <ControlSection title="Display">
           <AspectRow value={aspect} onChange={setAspect} />
@@ -1560,6 +1568,8 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
                 onChange={(on) => setSpineParts((prev) => ({ ...prev, [p]: on }))} />
             ))}
             {hasDam && onToggleDam && <ToggleRow label="Damaged" value={showDam} onChange={() => onToggleDam()} />}
+            {layout && rplusNote(parts, variantKeys.includes('rplus') || breastVariants.some((v) => v.key === rplusKey),
+              isFixed && layoutUsesRplusArt(layout), hasDam && !!onToggleDam, showDam)}
             {hasKr && onToggleRegion && (
               <ControlRow label="Region">
                 <SegmentedControl value={viewRegion === 'kr' ? 'kr' : 'global'} ariaLabel="Skin region"

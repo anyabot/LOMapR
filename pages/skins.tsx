@@ -48,6 +48,7 @@ const SKIN_CATEGORIES: Record<string, string> = {
   Skin_Category_Name_AGS: "AGS",
   Skin_Category_Name_Winter_Theme: "Winter Theme",
   Skin_Category_Name_Halloween: "Halloween",
+  Skin_Category_Name_SwimSuit: "SwimSuit",
   Skin_Category_Name_SwimSuit_2026: "SwimSuit 2026",
   Skin_Category_Name_SwimSuit_2025: "SwimSuit 2025",
   Skin_Category_Name_SwimSuit_2024: "SwimSuit 2024",
@@ -65,16 +66,17 @@ const getAllUniqueCategoryKeys = (list: any[]) => {
   for (const s of list) {
     const categories = Array.isArray(s.category) ? s.category : [];
     for (const catKey of categories) {
-      if (SKIN_CATEGORIES[catKey]) {
-        categorySet.add(catKey);
-      }
+      if (catKey !== 'Skin_Category_Name_ALL') categorySet.add(catKey);
     }
   }
 
-  return Array.from(categorySet).sort();
+  return Array.from(categorySet).sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
 };
 
 const ALL_PARTS = Object.keys(PARTS_META);
+
+const categoryLabel = (key: string) =>
+  SKIN_CATEGORIES[key] ?? key.replace(/^Skin_Category_Name_/, '').replace(/_/g, ' ');
 
 
 function skinFaceIcon(faceKey: string) {
@@ -191,7 +193,7 @@ export default function Skins() {
                       colorScheme={activeCats.has(catKey) ? 'accent' : 'gray'}
                       variant={activeCats.has(catKey) ? 'solid' : 'outline'}
                       onClick={() => toggleCat(catKey)}>
-                      {SKIN_CATEGORIES[catKey]}   {/* Display nice name */}
+                      {categoryLabel(catKey)}
                     </Button>
                   </WrapItem>
                 ))}
@@ -395,7 +397,7 @@ function SkinPanel({ skin }: { skin: SkinEntry }) {
                 <Td>
                   <Wrap spacing={1}>
                     {skin.category.map((c) => (
-                      <WrapItem key={c}><Badge colorScheme="accent" variant="subtle">{SKIN_CATEGORIES[c] || c}</Badge></WrapItem>
+                      <WrapItem key={c}><Badge colorScheme="accent" variant="subtle">{categoryLabel(c)}</Badge></WrapItem>
                     ))}
                   </Wrap>
                 </Td>
