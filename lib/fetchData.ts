@@ -262,6 +262,7 @@ export interface SkinEntry {
   viewerKind?: 'fixed' | 'spine' | 'skinned';
   modelDiverged?: boolean;
   modelDamDiverged?: boolean;
+  krDiff?: boolean;
 }
 
 // ── gacha simulator ───────────────────────────────────────────────────────────

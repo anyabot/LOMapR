@@ -1,4 +1,6 @@
-import { memo, useCallback, useDeferredValue, useEffect, useState, useMemo } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useRef, useState, useMemo } from 'react';
+import { useRouter } from 'next/router';
+import { nextRouterAdapter } from '@altterisk/game-hub/filters';
 import { useAppSelector } from '@/hooks';
 import { selectRegion } from '@/store/regionSlice';
 import {
@@ -14,6 +16,7 @@ import { Seo } from '@/components/seo';
 import { fetchSkinList, SkinEntry } from '@/lib/fetchData';
 import SkinViewer from '@/components/skinViewer';
 import UnitHoverCard from '@/components/unitHoverCard';
+import { KR_DIFF_ICON, KR_DIFF_LABEL, KrDiffBadge } from '@/components/krDiffBadge';
 import { iconSrc } from '@/lib/imageSrc';
 
 const DESCRIPTION = 'Every Last Origin skin with an in-browser skin viewer.';
@@ -45,6 +48,7 @@ const SKIN_CATEGORIES: Record<string, string> = {
   Skin_Category_Name_AGS: "AGS",
   Skin_Category_Name_Winter_Theme: "Winter Theme",
   Skin_Category_Name_Halloween: "Halloween",
+  Skin_Category_Name_SwimSuit: "SwimSuit",
   Skin_Category_Name_SwimSuit_2026: "SwimSuit 2026",
   Skin_Category_Name_SwimSuit_2025: "SwimSuit 2025",
   Skin_Category_Name_SwimSuit_2024: "SwimSuit 2024",
@@ -62,16 +66,18 @@ const getAllUniqueCategoryKeys = (list: any[]) => {
   for (const s of list) {
     const categories = Array.isArray(s.category) ? s.category : [];
     for (const catKey of categories) {
-      if (SKIN_CATEGORIES[catKey]) {
-        categorySet.add(catKey);
-      }
+      if (catKey !== 'Skin_Category_Name_ALL') categorySet.add(catKey);
     }
   }
 
-  return Array.from(categorySet).sort();
+  return Array.from(categorySet).sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
 };
 
 const ALL_PARTS = Object.keys(PARTS_META);
+
+const categoryLabel = (key: string) =>
+  SKIN_CATEGORIES[key] ?? key.replace(/^Skin_Category_Name_/, '').replace(/_/g, ' ');
+
 
 function skinFaceIcon(faceKey: string) {
   return iconSrc(faceKey.replace(/^CharFace_/, 'FormationIcon_'));
@@ -96,23 +102,32 @@ export default function Skins() {
 
   const [activeCats, setActiveCats] = useState<Set<string>>(new Set());
   const [activeParts, setActiveParts] = useState<Set<string>>(new Set());
+  const [krOnly, setKrOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const deferredSearch = useDeferredValue(searchTerm);
 
   const [selected, setSelected] = useState<SkinEntry | null>(null);
+  const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
+  const selectedKeyRef = useRef<string | undefined>(undefined);
+  selectedKeyRef.current = selected?.key;
 
   useEffect(() => {
+    if (!router.isReady) return;
     setLoading(true);
     setSelected(null);
     fetchSkinList(region).then((list) => {
       setSkins([...list].reverse());
+      const wanted = nextRouterAdapter(routerRef.current).get('skin');
+      setSelected(wanted ? list.find((s) => s.key === wanted) ?? null : null);
 
       // Usage
       const cats = getAllUniqueCategoryKeys(list);
       setAllCategories(cats);
       setLoading(false);
     });
-  }, [region]);
+  }, [region, router.isReady]);
 
   function toggleCat(cat: string) {
     setActiveCats((prev) => { const n = new Set(prev); n.has(cat) ? n.delete(cat) : n.add(cat); return n; });
@@ -134,6 +149,8 @@ export default function Skins() {
       if (!skinParts.some((p) => activeParts.has(p))) return false;
     }
 
+    if (krOnly && !s.krDiff) return false;
+
     // Search
     if (deferredSearch) {
       const q = deferredSearch.toLowerCase();
@@ -143,8 +160,12 @@ export default function Skins() {
     }
 
     return true;
-  }), [skins, activeCats, activeParts, deferredSearch]);
-  const toggleSelected = useCallback((s: SkinEntry) => setSelected((prev) => prev?.key === s.key ? null : s), []);
+  }), [skins, activeCats, activeParts, krOnly, deferredSearch]);
+  const toggleSelected = useCallback((s: SkinEntry) => {
+    const next = selectedKeyRef.current === s.key ? null : s;
+    setSelected(next);
+    nextRouterAdapter(routerRef.current).set({ skin: next?.key ?? null, dam: null, version: null, speed: null, aspect: null });
+  }, []);
 
   return (
     <>
@@ -172,7 +193,7 @@ export default function Skins() {
                       colorScheme={activeCats.has(catKey) ? 'accent' : 'gray'}
                       variant={activeCats.has(catKey) ? 'solid' : 'outline'}
                       onClick={() => toggleCat(catKey)}>
-                      {SKIN_CATEGORIES[catKey]}   {/* Display nice name */}
+                      {categoryLabel(catKey)}
                     </Button>
                   </WrapItem>
                 ))}
@@ -206,10 +227,21 @@ export default function Skins() {
                     </WrapItem>
                   );
                 })}
-                {activeParts.size > 0 && (
+                <WrapItem>
+                  <Tooltip label={KR_DIFF_LABEL} placement="top" openDelay={300}>
+                    <Button size="xs"
+                      variant={krOnly ? 'solid' : 'outline'}
+                      colorScheme={krOnly ? 'accent' : 'gray'}
+                      leftIcon={<Image src={KR_DIFF_ICON} alt="" boxSize="14px" />}
+                      onClick={() => setKrOnly((v) => !v)}>
+                      KR art differs
+                    </Button>
+                  </Tooltip>
+                </WrapItem>
+                {(activeParts.size > 0 || krOnly) && (
                   <WrapItem>
                     <Button size="xs" variant="ghost" color="gray.400"
-                      onClick={() => setActiveParts(new Set())}>Clear</Button>
+                      onClick={() => { setActiveParts(new Set()); setKrOnly(false); }}>Clear</Button>
                   </WrapItem>
                 )}
               </Wrap>
@@ -277,7 +309,7 @@ function SkinCard({ skin, selected, onClick, eager }: {
   const faceIcon = skin.faceKey ? skinFaceIcon(skin.faceKey) : null;
   const name = skinDisplayName(skin);
   return (
-    <Box as="button" onClick={onClick}
+    <Box as="button" onClick={onClick} position="relative"
       borderWidth={2}
       borderColor={selected ? 'accent.400' : 'gray.600'}
       borderRadius="md"
@@ -285,6 +317,7 @@ function SkinCard({ skin, selected, onClick, eager }: {
       p={2} textAlign="center" minW="100px" maxW="120px"
       cursor="pointer" _hover={{ borderColor: 'accent.300' }}
       transition="border-color 0.15s">
+      {skin.krDiff && <KrDiffBadge />}
       {faceIcon && (
         <Image src={faceIcon} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" boxSize="80px" objectFit="contain"
           mx="auto" mb={1} borderRadius="sm" />
@@ -313,7 +346,12 @@ function SkinCard({ skin, selected, onClick, eager }: {
 
 function SkinPanel({ skin }: { skin: SkinEntry }) {
   const region = useAppSelector(selectRegion);
-  const [showDam, setShowDam] = useState(false);
+  const router = useRouter();
+  const [showDam, setShowDamState] = useState(() => !!skin.modelDam && router.query.skin === skin.key && router.query.dam === '1');
+  const setShowDam = (on: boolean) => {
+    setShowDamState(on);
+    nextRouterAdapter(router).set({ dam: on ? '1' : null, version: null });
+  };
 
   const hasDam = !!skin.modelDam;
   const baseAsset = skin.model;
@@ -359,7 +397,7 @@ function SkinPanel({ skin }: { skin: SkinEntry }) {
                 <Td>
                   <Wrap spacing={1}>
                     {skin.category.map((c) => (
-                      <WrapItem key={c}><Badge colorScheme="accent" variant="subtle">{SKIN_CATEGORIES[c] || c}</Badge></WrapItem>
+                      <WrapItem key={c}><Badge colorScheme="accent" variant="subtle">{categoryLabel(c)}</Badge></WrapItem>
                     ))}
                   </Wrap>
                 </Td>
@@ -406,9 +444,10 @@ function SkinPanel({ skin }: { skin: SkinEntry }) {
           parts={skin.parts}
           hasDam={hasDam}
           showDam={showDam}
-          onToggleDam={() => setShowDam((v) => !v)}
+          onToggleDam={() => setShowDam(!showDam)}
           viewerKind={effectiveViewerKind}
           hasBg={skin.bgUse}
+          shareKey={skin.key}
         />
       )}
     </VStack>

@@ -89,6 +89,11 @@ export function layoutHasVariant(layout: Layout, key: 'rplus' | 'kr' | 'sfw'): b
   return (layout.nodes ?? []).some(walk);
 }
 
+export function layoutUsesRplusArt(layout: Layout): boolean {
+  const walk = (n: SkinNode): boolean => !!n.sprite?.tex.includes('_R+') || n.children.some(walk);
+  return (layout.nodes ?? []).some(walk);
+}
+
 // Fixed-skin nodes are 2D, so only the z component of the rotation matters.
 export function zAngle(q: [number, number, number, number]): number {
   const [x, y, z, w] = q;

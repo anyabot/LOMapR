@@ -70,6 +70,7 @@ export interface UnitSkin {
   modelDiverged?: boolean;     // model asset: global/kr render genuinely different art
   modelDamDiverged?: boolean;  // modelDam asset: global/kr render genuinely different art
   viewerKind?: 'fixed' | 'spine' | 'skinned';
+  krDiff?: boolean;
 }
 
 // Split across a light list record and a heavy detail bundle; see docs/WEB.md.
