@@ -274,7 +274,7 @@ export function variantMeta(key: string, hasKr: boolean): { icon: string; label:
   const map: Record<string, { icon: string; label: string; short: string }> = {
     base:  { icon: hasKr ? '/images/shop/icon-platform-vfun.png' : '/images/shop/icon-platform-onestore.png', label: 'Uncensored', short: 'Original' },
     kr:    { icon: '/images/shop/icon-platform-onestore.png', label: 'KR (Uncensored)', short: 'KR' },
-    sfw:   { icon: '/images/shop/icon-platform-google.png',   label: 'Censored (Google Play)', short: 'Censored' },
+    sfw:   { icon: '/images/shop/icon-platform-google.png',   label: 'Google Play (censored)', short: 'Play' },
     rplus: { icon: '/images/shop/icon-secret-marks.png',      label: 'R+ (Uncensored)', short: 'R+' },
   };
   return map[key] ?? { icon: '/images/shop/icon-platform-onestore.png', label: key, short: key };
