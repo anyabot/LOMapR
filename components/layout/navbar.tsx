@@ -1,8 +1,5 @@
 import NextLink from '@/components/link';
-import { useRouter } from 'next/router';
-import { NavMenu, routerLinks, type HubMenuGroup, type NavIconName } from '@altterisk/game-hub';
-import NavLink from './navlink';
-import { useUnseenReleases } from '@/lib/changelog';
+import { routerLinks, type HubMenuGroup, type NavIconName } from '@altterisk/game-hub';
 
 export const nextLink = routerLinks(NextLink);
 
@@ -49,19 +46,6 @@ const menuItems = (links: readonly NavEntry[], pathname: string, unseen = 0) =>
       ? { badge: unseen, badgeLabel: unseen === 1 ? '1 unseen update' : `${unseen} unseen updates` }
       : {}),
   }));
-
-export function NavItems() {
-  const { pathname } = useRouter();
-  const unseen = useUnseenReleases();
-  return (
-    <>
-      <NavLink to={HOME[0]}>{HOME[1]}</NavLink>
-      {NAV_GROUPS.map((g) => (
-        <NavMenu key={g.title} label={g.title} renderLink={nextLink} items={menuItems(g.links, pathname, unseen)} />
-      ))}
-    </>
-  );
-}
 
 export function navMenu(pathname: string, unseen = 0): HubMenuGroup[] {
   return [

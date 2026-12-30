@@ -4,7 +4,7 @@ import { useRouter } from 'next/router'
 import { SiteShell, homeLink, type FeedbackLabels } from '@altterisk/game-hub'
 import EnemyModal from './enemyTab/enemyModal';
 import EquipModal from './equipModal';
-import { NavItems, navMenu, nextLink } from './layout/navbar'
+import { navMenu, nextLink } from './layout/navbar'
 import { RegionSetting, TranslationSettings } from './layout/navcontent';
 import { FOOTER } from './layout/footer';
 import GlobalLoader from './globalLoader';
@@ -50,7 +50,6 @@ export default function Layout({ children }: { children: ReactNode }) {
     <SiteShell
       game="lo"
       renderHomeLink={nextHome}
-      nav={<NavItems />}
       menu={menu}
       sidebar
       search={SEARCH}

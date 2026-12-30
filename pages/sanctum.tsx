@@ -343,16 +343,16 @@ export default function Home() {
           >
           {waveData ? (
             <VStack spacing={2}>
-              <Box display={{ base: "block", sm: "none" }}>
+              <Box display={{ base: "block", lg: "none" }}>
                 <WaveNav count={floorData!.waves.length} index={wave} onChange={setWave} />
               </Box>
               <HStack as={Center} gap={[2, 4]}>
                 <IconButton aria-label="Previous wave" icon={<ArrowLeftIcon />}
-                  isRound size="md" variant="outline" colorScheme="gray" display={{ base: "none", sm: "inline-flex" }}
+                  isRound size="md" variant="outline" colorScheme="gray" display={{ base: "none", lg: "inline-flex" }}
                   isDisabled={wave == 0} onClick={decreaseWave} />
                 <EnemyGrid wave={waveData.e} />
                 <IconButton aria-label="Next wave" icon={<ArrowRightIcon />}
-                  isRound size="md" variant="outline" colorScheme="gray" display={{ base: "none", sm: "inline-flex" }}
+                  isRound size="md" variant="outline" colorScheme="gray" display={{ base: "none", lg: "inline-flex" }}
                   isDisabled={wave == floorData!.waves.length - 1} onClick={increaseWave} />
               </HStack>
               <Button as={Link} size="xs" variant="outline" colorScheme="teal"

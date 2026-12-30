@@ -609,7 +609,7 @@ function ProfileTab({ unit }: { unit: FullUnitData }) {
   vitals.push({ label: 'Marriage', value: unit.marriage ? 'Available' : '—' });
 
   return (
-    <SimpleGrid columns={[1, 1, 2]} spacing={4} alignItems="start">
+    <SimpleGrid columns={{ base: 1, xl: 2 }} spacing={4} alignItems="start">
       <Panel level={2} title="Profile">
         <Center mb={2}><RadarChart values={p.chart} /></Center>
         <StatRows rows={vitals} columns={1} />
@@ -638,7 +638,7 @@ function InfoTab({
   const grade = unit.rarity + idx;
 
   return (
-    <SimpleGrid columns={[1, 1, 2]} spacing={4} alignItems="start">
+    <SimpleGrid columns={{ base: 1, xl: 2 }} spacing={4} alignItems="start">
       <Panel level={2} title="Stats">
         {/* grade selector (swap promotion level) */}
         <HStack mb={3} spacing={2} align="center">
