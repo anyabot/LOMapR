@@ -101,6 +101,10 @@ function preferPublicImages(map: { [key: string]: string }): { [key: string]: st
 
 // ── public API (mirrors the old /api/* routes) ───────────────────────────────
 
+export async function fetchSkinVersions(): Promise<Record<string, string>> {
+  return (await get('skin_versions.json')) ?? {};
+}
+
 // Light world container: per-world metadata + zone titles/imgs, no stages.
 export async function fetchWorld(region: Region) {
   return stampId(shapeWorld(await getWithFallback(region, 'world.json')));

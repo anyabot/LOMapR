@@ -1492,7 +1492,7 @@ function PixiSkinViewer({ skin, height = '70vh', parts = [], hasDam = false, sho
   const skinAvail = (k: string) => !spineAvailableSkins || spineAvailableSkins.has(k);
   const rplusKey = spinePartNames.find((p) => p.toLowerCase() === 'breast/rplus') ?? null;
   const breastVariants = isSpine ? [
-    spinePartNames.includes('breast/Censorship') && skinAvail('breast/Censorship') && { key: 'breast/Censorship', label: 'Censored' },
+    spinePartNames.includes('breast/Censorship') && skinAvail('breast/Censorship') && { key: 'breast/Censorship', label: 'Edited' },
     spinePartNames.includes('breast/Unedited') && skinAvail('breast/Unedited') && { key: 'breast/Unedited', label: 'Unedited' },
     rplusKey && skinAvail(rplusKey) && { key: rplusKey, label: 'R+' },
   ].filter(Boolean) as { key: string; label: string }[] : [];

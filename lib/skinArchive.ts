@@ -1,10 +1,15 @@
 import { cacheArchive, loadArchive, type ArchiveFiles } from '@altterisk/game-hub/archive';
+import { fetchSkinVersions } from './fetchData';
 
 const ARCHIVE_BASE = (process.env.NEXT_PUBLIC_SKIN_ARCHIVE_BASE ?? '').replace(/\/$/, '');
 const LOCAL_SKIN_DIR = process.env.NEXT_PUBLIC_LOCAL_SKIN_DIR === '1';
 
 function loadPacked(cacheName: string, skin: string): Promise<ArchiveFiles> {
-  return loadArchive(cacheName, () => [`${ARCHIVE_BASE}/${skin}.tar.br`]);
+  return loadArchive(cacheName, async () => {
+    const url = `${ARCHIVE_BASE}/${skin}.tar.br`;
+    const version = /^https?:/.test(ARCHIVE_BASE) ? (await fetchSkinVersions())[skin] : undefined;
+    return [version ? `${url}?v=${version}` : url];
+  });
 }
 
 // The unpacked-directory override is opt-in so ordinary dev sessions do not generate one 404 per archived skin.

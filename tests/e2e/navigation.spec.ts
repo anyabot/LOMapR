@@ -6,7 +6,7 @@ const siteNav = async (page: Page) => {
     await toggle.click();
     return page.getByRole('dialog');
   }
-  return page.locator('.hub-bar, .hub-sidebar');
+  return page.locator('.hub-sidebar');
 };
 
 test.describe('site navigation', () => {
@@ -50,8 +50,11 @@ test.describe('site navigation', () => {
 
   test('quick search finds a unit by name and lists the units a query matches', async ({ page }) => {
     await page.goto('/');
-    await page.keyboard.press('Control+k');
     const box = page.locator('dialog[open]');
+    await expect(async () => {
+      if (!(await box.isVisible())) await page.keyboard.press('Control+k');
+      await expect(box).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
     await page.keyboard.type('griffon');
     await expect(box.getByText('P/A-00 Griffon', { exact: true })).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press('Enter');
